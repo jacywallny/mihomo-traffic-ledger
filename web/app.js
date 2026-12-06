@@ -49,7 +49,7 @@ const autoSwitchStatusLabels = {
 
 const elements = {
   dimension: document.getElementById("dimension"),
-  dimensionTabs: Array.from(document.querySelectorAll(".dimension-tab")),
+  dimensionTabs: Array.from(document.querySelectorAll(".dimension-tab[data-dimension]")),
   range: document.getElementById("range"),
   start: document.getElementById("start"),
   end: document.getElementById("end"),
