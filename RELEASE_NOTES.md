@@ -1,26 +1,9 @@
-# Mihomo Traffic Ledger v1.1.0
+# Mihomo Traffic Ledger v1.2.0
 
-This release adds a persistent dashboard filter for direct traffic and an in-app Windows startup control.
+- 「软件 → 流量明细」在每个软件旁显示直连、代理用量和占比。勾选「隐藏直连」后，排行和用量随筛选更新。
+- 导航使用「软件、来源设备、访问目标、出口节点」，需要时可展开「运行信息」。
+- 优化 Windows 中文字体，放大分流数据，表格数值使用等宽数字并右对齐。
 
-## What's new
+Windows x64 安装包和 SHA-256 校验文件见下方 Assets。升级沿用现有流量数据库。安装包未做代码签名。
 
-- Added the `隐藏直连` switch to the main toolbar.
-- The last switch state is restored when the dashboard is opened again.
-- When enabled, `DIRECT` traffic is excluded consistently from totals, upload/download cards, trend charts, rankings, secondary lists, and connection details.
-- Detail and summary modes use the same filter semantics.
-- Added a `开机自动启动` switch to Settings. It reads and updates the current user's real Windows startup entry, so startup can be enabled or disabled after installation.
-
-## Data integrity
-
-This is a display-only filter. Mihomo Traffic Ledger continues collecting and permanently storing all Mihomo-managed traffic, including `DIRECT` connections. Toggling the filter does not modify or delete the SQLite database.
-
-## Install or upgrade
-
-Download `Mihomo-Traffic-Ledger-Setup-v1.1.0.exe` and its `.sha256` file. The per-user installer safely replaces a running version and keeps the existing traffic database.
-
-The binary remains unsigned, so Windows SmartScreen may display an “Unknown publisher” warning.
-
-## Documentation
-
-- [English README](https://github.com/severin-ye/mihomo-traffic-ledger#readme)
-- [简体中文 README](https://github.com/severin-ye/mihomo-traffic-ledger/blob/main/README.zh-CN.md)
+Traffic details show each app’s direct and proxy usage side by side. This release also clarifies the navigation and improves Windows typography and number alignment.

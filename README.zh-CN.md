@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/severin-ye/mihomo-traffic-ledger/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/severin-ye/mihomo-traffic-ledger?style=flat-square"></a>
-  <a href="https://github.com/severin-ye/mihomo-traffic-ledger/actions/workflows/release.yml"><img alt="发布构建" src="https://img.shields.io/github/actions/workflow/status/severin-ye/mihomo-traffic-ledger/release.yml?style=flat-square&label=release"></a>
+  <a href="https://github.com/jacywallny/mihomo-traffic-ledger/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/jacywallny/mihomo-traffic-ledger?style=flat-square"></a>
+  <a href="https://github.com/jacywallny/mihomo-traffic-ledger/actions/workflows/release.yml"><img alt="发布构建" src="https://img.shields.io/github/actions/workflow/status/jacywallny/mihomo-traffic-ledger/release.yml?branch=ui%2Ftraffic-by-app&style=flat-square&label=release"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D4?style=flat-square&logo=windows">
 </p>
@@ -26,10 +26,10 @@ Mihomo Traffic Ledger 回答普通流量图无法回答的问题：**哪个软�
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/severin-ye/mihomo-traffic-ledger/releases/latest) 下载当前 Windows x64 安装程序：
+从 [GitHub Releases](https://github.com/jacywallny/mihomo-traffic-ledger/releases/latest) 下载当前 Windows x64 安装程序：
 
 ```text
-Mihomo-Traffic-Ledger-Setup-v1.1.0.exe
+Mihomo-Traffic-Ledger-Setup-v1.2.0.exe
 ```
 
 安装器按当前用户安装，无需管理员权限；可以创建桌面和开始菜单快捷方式、选择登录后自动启动，并能安全升级正在运行的版本。卸载应用时默认保留历史数据库。
@@ -107,7 +107,7 @@ go test ./...
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 ```
 
-安装器输出到 `dist\Mihomo-Traffic-Ledger-Setup-v1.1.0.exe`，也可以通过 `-Version` 指定其他版本。
+安装器输出到 `dist\Mihomo-Traffic-Ledger-Setup-v1.2.0.exe`，也可以通过 `-Version` 指定其他版本。
 
 只构建托盘应用：
 

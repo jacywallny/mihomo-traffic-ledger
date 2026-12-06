@@ -11,8 +11,8 @@ In the software detail view, each application row shows direct and proxy bytes s
 </p>
 
 <p align="center">
-  <a href="https://github.com/severin-ye/mihomo-traffic-ledger/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/severin-ye/mihomo-traffic-ledger?style=flat-square"></a>
-  <a href="https://github.com/severin-ye/mihomo-traffic-ledger/actions/workflows/release.yml"><img alt="Release build" src="https://img.shields.io/github/actions/workflow/status/severin-ye/mihomo-traffic-ledger/release.yml?style=flat-square&label=release"></a>
+  <a href="https://github.com/jacywallny/mihomo-traffic-ledger/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jacywallny/mihomo-traffic-ledger?style=flat-square"></a>
+  <a href="https://github.com/jacywallny/mihomo-traffic-ledger/actions/workflows/release.yml"><img alt="Release build" src="https://img.shields.io/github/actions/workflow/status/jacywallny/mihomo-traffic-ledger/release.yml?branch=ui%2Ftraffic-by-app&style=flat-square&label=release"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D4?style=flat-square&logo=windows">
 </p>
@@ -26,10 +26,10 @@ It runs quietly in the Windows system tray, reads the connections already handle
 
 ## Download
 
-Download the current Windows x64 installer from [GitHub Releases](https://github.com/severin-ye/mihomo-traffic-ledger/releases/latest):
+Download the current Windows x64 installer from [GitHub Releases](https://github.com/jacywallny/mihomo-traffic-ledger/releases/latest):
 
 ```text
-Mihomo-Traffic-Ledger-Setup-v1.1.0.exe
+Mihomo-Traffic-Ledger-Setup-v1.2.0.exe
 ```
 
 The installer runs per-user and does not require administrator privileges. It can create desktop and Start menu shortcuts, optionally start the ledger at sign-in, and safely upgrade a running copy. Uninstalling the application keeps the historical database by default.
@@ -107,7 +107,7 @@ go test ./...
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 ```
 
-The installer is written to `dist\Mihomo-Traffic-Ledger-Setup-v1.1.0.exe`. You can select another version with `-Version`.
+The installer is written to `dist\Mihomo-Traffic-Ledger-Setup-v1.2.0.exe`. You can select another version with `-Version`.
 
 To build only the tray executable:
 
