@@ -120,11 +120,17 @@ type trafficLog struct {
 }
 
 type aggregatedData struct {
-	Label    string `json:"label"`
-	Upload   int64  `json:"upload"`
-	Download int64  `json:"download"`
-	Total    int64  `json:"total"`
-	Count    int64  `json:"count"`
+	Routes   *routeBytes `json:"routes,omitempty"`
+	Label    string      `json:"label"`
+	Upload   int64       `json:"upload"`
+	Download int64       `json:"download"`
+	Total    int64       `json:"total"`
+	Count    int64       `json:"count"`
+}
+
+type routeBytes struct {
+	Direct int64 `json:"direct"`
+	Proxy  int64 `json:"proxy"`
 }
 
 type trendPoint struct {
@@ -2693,6 +2699,9 @@ func (s *service) queryAggregateFiltered(dimension string, start, end int64, raw
 		return nil, err
 	}
 	filter, args := withDirectExclusion("", nil, excludeDirect)
+	if dimension == "process" {
+		column = "process_with_routes"
+	}
 	rows, err := s.queryByFilters(column, filter, args, start, end)
 	if err != nil {
 		return nil, err
@@ -3135,6 +3144,10 @@ func (s *service) queryByFiltersFromAggregates(groupColumn, extraFilter string, 
 }
 
 func (s *service) queryByFiltersFromBuffer(groupColumn, extraFilter string, extraArgs []any, start, end int64) []aggregatedData {
+	includeRoutes := groupColumn == "process_with_routes"
+	if includeRoutes {
+		groupColumn = "process"
+	}
 	items := s.snapshotAggregateEntries(func(entry *aggregatedEntry) bool {
 		return aggregateEntryOverlapsRange(*entry, start, end)
 	})
@@ -3156,6 +3169,17 @@ func (s *service) queryByFiltersFromBuffer(groupColumn, extraFilter string, extr
 		row.Upload += entry.Upload
 		row.Download += entry.Download
 		row.Total += entry.Upload + entry.Download
+		if includeRoutes {
+			if row.Routes == nil {
+				row.Routes = &routeBytes{}
+			}
+			switch entry.RouteType {
+			case "DIRECT":
+				row.Routes.Direct += entry.Upload + entry.Download
+			case "PROXY":
+				row.Routes.Proxy += entry.Upload + entry.Download
+			}
+		}
 		row.Count += entry.Count
 	}
 
@@ -3163,12 +3187,19 @@ func (s *service) queryByFiltersFromBuffer(groupColumn, extraFilter string, extr
 }
 
 func (s *service) queryByFiltersFromTable(table, timeFilter string, timeArgs []any, groupColumn, extraFilter string, extraArgs []any, countExpr string) ([]aggregatedData, error) {
+	includeRoutes := groupColumn == "process_with_routes"
+	routeColumns := ""
+	if includeRoutes {
+		groupColumn = "process"
+		routeColumns = `, SUM(CASE WHEN route_type = 'DIRECT' THEN upload + download ELSE 0 END),
+			SUM(CASE WHEN route_type = 'PROXY' THEN upload + download ELSE 0 END)`
+	}
 	base := `
 		SELECT ` + groupColumn + ` AS label,
 		       COALESCE(SUM(upload), 0) AS upload,
 		       COALESCE(SUM(download), 0) AS download,
 		       COALESCE(SUM(upload + download), 0) AS total,
-		       ` + countExpr + ` AS count
+		       ` + countExpr + ` AS count` + routeColumns + `
 		FROM ` + table + `
 		WHERE ` + timeFilter
 
@@ -3191,7 +3222,12 @@ func (s *service) queryByFiltersFromTable(table, timeFilter string, timeArgs []a
 	results := make([]aggregatedData, 0)
 	for rows.Next() {
 		var item aggregatedData
-		if err := rows.Scan(&item.Label, &item.Upload, &item.Download, &item.Total, &item.Count); err != nil {
+		fields := []any{&item.Label, &item.Upload, &item.Download, &item.Total, &item.Count}
+		if includeRoutes {
+			item.Routes = &routeBytes{}
+			fields = append(fields, &item.Routes.Direct, &item.Routes.Proxy)
+		}
+		if err := rows.Scan(fields...); err != nil {
 			return nil, err
 		}
 		results = append(results, item)
@@ -3440,6 +3476,10 @@ func mergeAggregatedDataRows(target map[string]*aggregatedData, items []aggregat
 		existing.Download += item.Download
 		existing.Total += item.Total
 		existing.Count += item.Count
+		if item.Routes != nil {
+			existing.Routes.Direct += item.Routes.Direct
+			existing.Routes.Proxy += item.Routes.Proxy
+		}
 	}
 }
 

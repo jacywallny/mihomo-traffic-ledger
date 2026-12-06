@@ -40,6 +40,9 @@ func TestHandleTrafficQueriesExcludeDirectFromPersistedAndBufferedRows(t *testin
 		if len(rows) != 1 || rows[0].Upload != 40 || rows[0].Download != 60 || rows[0].Total != 100 {
 			t.Fatalf("excludeDirect aggregate summary=%q got %+v", summary, rows)
 		}
+		if rows[0].Routes == nil || *rows[0].Routes != (routeBytes{Proxy: 100}) {
+			t.Fatalf("incorrect filtered route totals: %+v", rows[0].Routes)
+		}
 	}
 
 	trendReq := httptest.NewRequest(http.MethodGet, "/api/traffic/trend?start=60000&end=120000&bucket=60000&excludeDirect=1", nil)
@@ -87,6 +90,9 @@ func TestHandleAggregateKeepsDirectByDefault(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Total != 330 {
 		t.Fatalf("default query must retain direct traffic: %+v", rows)
+	}
+	if rows[0].Routes == nil || *rows[0].Routes != (routeBytes{Direct: 300, Proxy: 30}) {
+		t.Fatalf("incorrect route totals: %+v", rows[0].Routes)
 	}
 }
 

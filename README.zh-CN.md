@@ -1,5 +1,7 @@
 # Mihomo Traffic Ledger
 
+在「软件 → 流量明细」中，每一行并列显示该软件在所选时段内的直连和代理用量。色条表示两者占比，有其他出口流量时单列为「其他」。勾选「隐藏直连」后，数值与色条都按筛选结果更新。
+
 <p align="center">
   面向 Mihomo 与 Clash Verge Rev 的本地优先 Windows 软件流量账本。
 </p>

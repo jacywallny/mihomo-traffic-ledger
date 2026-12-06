@@ -23,9 +23,11 @@ type pipeTestServer struct {
 	server   *http.Server
 }
 
+var pipeTestSequence atomic.Uint64
+
 func startPipeTestServer(t *testing.T) *pipeTestServer {
 	t.Helper()
-	pipe := fmt.Sprintf(`\\.\pipe\traffic-ledger-test-%d`, time.Now().UnixNano())
+	pipe := fmt.Sprintf(`\\.\pipe\traffic-ledger-test-%d-%d`, os.Getpid(), pipeTestSequence.Add(1))
 	listener, err := winio.ListenPipe(pipe, nil)
 	if err != nil {
 		t.Fatal(err)

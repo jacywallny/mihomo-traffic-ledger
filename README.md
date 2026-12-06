@@ -1,5 +1,7 @@
 # Mihomo Traffic Ledger
 
+In the software detail view, each application row shows direct and proxy bytes side by side. The bar uses the selected time range and respects the “hide direct” filter. Other routes, including rejected traffic with recorded bytes, appear separately.
+
 <p align="center">
   A local-first Windows traffic ledger for Mihomo and Clash Verge Rev.
 </p>

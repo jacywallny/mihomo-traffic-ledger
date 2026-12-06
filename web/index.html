@@ -13,14 +13,13 @@
         <div class="topbar-row">
           <div class="brand">
             <div class="brand-copy">
-              <h1><img src="/favicon.svg" alt="Traffic Monitor" /></h1>
-              <p>永久记录每个软件经由哪个 Clash 节点上传和下载了多少流量。</p>
+              <h1><img src="/favicon.svg" alt="" />流量账本</h1>
             </div>
             <div class="dimension-tabs" role="tablist" aria-label="聚合维度">
               <button class="dimension-tab active" type="button" data-dimension="process">软件</button>
-              <button class="dimension-tab" type="button" data-dimension="sourceIP">设备</button>
-              <button class="dimension-tab" type="button" data-dimension="host">主机</button>
-              <button class="dimension-tab" type="button" data-dimension="outbound">代理</button>
+              <button class="dimension-tab" type="button" data-dimension="sourceIP">来源设备</button>
+              <button class="dimension-tab" type="button" data-dimension="host">访问目标</button>
+              <button class="dimension-tab" type="button" data-dimension="outbound">出口节点</button>
             </div>
             <select id="dimension" class="hidden-select" aria-hidden="true" tabindex="-1">
               <option value="process" selected>软件</option>
@@ -32,8 +31,8 @@
 
           <div class="toolbar">
             <div class="mode-switch" role="group" aria-label="展示模式">
-              <button class="mode-tab active" type="button" data-mode="detail">细节</button>
-              <button class="mode-tab" type="button" data-mode="summary">汇总</button>
+              <button class="mode-tab active" type="button" data-mode="detail">流量明细</button>
+              <button class="mode-tab" type="button" data-mode="summary">历史汇总</button>
             </div>
             <label class="toolbar-filter" for="excludeDirect" title="只在面板中排除 DIRECT 流量，不影响后台统计和历史记录">
               <input id="excludeDirect" type="checkbox" />
@@ -71,14 +70,9 @@
 
       <section id="statusBanner" class="panel status-banner hidden" role="status" aria-live="polite"></section>
 
-      <section id="runtimeSummary" class="panel runtime-summary" data-region="status">
-        <div class="summary-intro">
-          <div>
-            <div class="summary-eyebrow">Runtime Snapshot</div>
-            <h2 class="summary-title">当前看板上下文</h2>
-          </div>
-          <p id="selectionPath" class="selection-path">当前还没有选中任何分组</p>
-        </div>
+      <details id="runtimeSummary" class="panel runtime-summary" data-region="status">
+        <summary>运行信息</summary>
+        <p id="selectionPath" class="selection-path"></p>
         <div class="summary-grid">
           <article class="summary-chip">
             <span class="summary-key">连接状态</span>
@@ -98,7 +92,7 @@
             <span id="runtimeAutoSwitchMeta" class="summary-note">尚未启用自动切换预案</span>
           </article>
         </div>
-      </section>
+      </details>
 
       <div id="settingsModal" class="modal-shell hidden" aria-hidden="true">
         <div class="modal-backdrop" data-modal-close="settings"></div>

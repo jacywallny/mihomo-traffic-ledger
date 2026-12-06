@@ -9,7 +9,7 @@ const drilldownConfig = {
   },
   sourceIP: {
     countLabel: "设备",
-    primaryTitle: "设备排行",
+    primaryTitle: "来源设备排行",
     secondaryColumn: "访问主机",
     buildSecondaryTitle: (primary) => (primary ? `${primary} 访问的主机` : "访问主机"),
     buildDetailTitle: (primary, secondary) =>
@@ -17,7 +17,7 @@ const drilldownConfig = {
   },
   host: {
     countLabel: "主机",
-    primaryTitle: "主机排行",
+    primaryTitle: "访问目标排行",
     secondaryColumn: "访问设备",
     buildSecondaryTitle: (primary) => (primary ? `${primary} 的访问设备` : "访问设备"),
     buildDetailTitle: (primary, secondary) =>
@@ -25,7 +25,7 @@ const drilldownConfig = {
   },
   outbound: {
     countLabel: "代理",
-    primaryTitle: "代理排行",
+    primaryTitle: "出口节点排行",
     secondaryColumn: "目标主机",
     buildSecondaryTitle: (primary) => (primary ? `${primary} 命中的目标主机` : "目标主机"),
     buildDetailTitle: (primary, secondary) =>
@@ -922,6 +922,23 @@ function renderCards(rows) {
   elements.totalValue.textContent = formatBytes(upload + download)
 }
 
+function renderProcessRoutes(row) {
+  if (!row.routes) return ""
+  const { direct, proxy } = row.routes
+  const other = row.total - direct - proxy
+  const routes = [
+    ["direct", "直连", direct],
+    ["proxy", "代理", proxy],
+    ["other", "其他", other],
+  ].filter(([key, , bytes]) => key === "direct" ? !elements.excludeDirect.checked : key === "proxy" || bytes > 0)
+  return `<div class="route-breakdown">
+    <div class="route-track" aria-hidden="true">${routes.map(([key, , bytes]) =>
+      `<i class="route-${key}" style="flex-grow:${bytes}"></i>`).join("")}</div>
+    <div class="route-values">${routes.map(([key, label, bytes]) =>
+      `<span><i class="route-${key}"></i>${label} <b>${formatBytes(bytes)}</b></span>`).join("")}</div>
+  </div>`
+}
+
 function renderPrimaryTable(rows) {
   if (state.mode === "summary") {
     renderPrimaryChart(rows)
@@ -950,6 +967,7 @@ function renderPrimaryTable(rows) {
             </div>
             <div class="ranking-total mono">${formatBytes(row.total)}</div>
           </div>
+          ${renderProcessRoutes(row)}
           <div class="ranking-metrics">
             <span>↑ ${formatBytes(row.upload)}</span>
             <span>↓ ${formatBytes(row.download)}</span>
