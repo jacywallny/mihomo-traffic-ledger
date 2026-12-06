@@ -27,7 +27,9 @@ if (-not $iscc) {
 Push-Location $repoRoot
 try {
     New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-    $env:GOPROXY = "https://goproxy.cn,direct"
+    if (-not $env:GITHUB_ACTIONS -and -not $env:GOPROXY) {
+        $env:GOPROXY = "https://goproxy.cn,direct"
+    }
     $quotedGo=$goExe.Replace("'","''")
     Invoke-GstackCheck -Label 'mihomo-go-tests' -Command "& '$quotedGo' test ./... -count=1"
 

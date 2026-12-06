@@ -2,6 +2,8 @@ name: Windows Release
 
 on:
   push:
+    branches:
+      - "ui/traffic-by-app"
     tags:
       - "v*"
   workflow_dispatch:
@@ -31,19 +33,37 @@ jobs:
         shell: pwsh
         run: choco install innosetup --no-progress -y
 
+      - name: Set up Bun for build checks
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+
+      - name: Install gstack evidence tool
+        shell: pwsh
+        run: |
+          $gstackPath = Join-Path $env:RUNNER_TEMP 'gstack'
+          git init --quiet $gstackPath
+          git -C $gstackPath fetch --quiet --depth=1 https://github.com/garrytan/gstack.git ccd80de8ebdd7ca3384cc54bc138b53cd311a732
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch gstack evidence tool.' }
+          git -C $gstackPath checkout --quiet --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out gstack evidence tool.' }
+          "GSTACK_EVIDENCE=$(Join-Path $gstackPath 'bin/gstack-evidence')" >> $env:GITHUB_ENV
+
       - name: Resolve version
         id: version
         shell: pwsh
         run: |
-          if ("${{ github.event_name }}" -eq "push") {
-            $version = "${{ github.ref_name }}".TrimStart("v")
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          } elseif ($env:REQUESTED_VERSION) {
+            $version = $env:REQUESTED_VERSION
           } else {
-            $version = "${{ inputs.version }}"
+            $version = '1.1.0'
           }
           if ($version -notmatch '^\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$') {
             throw "Invalid release version: $version"
           }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
 
       - name: Test and build installer
         shell: pwsh
@@ -60,13 +80,13 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Mihomo-Traffic-Ledger-v${{ steps.version.outputs.version }}
+          name: Mihomo-Traffic-Ledger-v${{ steps.version.outputs.version }}${{ github.ref_type == 'branch' && '-preview' || '' }}
           path: |
             dist/Mihomo-Traffic-Ledger-Setup-v${{ steps.version.outputs.version }}.exe
             dist/Mihomo-Traffic-Ledger-Setup-v${{ steps.version.outputs.version }}.exe.sha256
 
       - name: Upload assets to GitHub Release
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
           body_path: RELEASE_NOTES.md

@@ -1,4 +1,6 @@
 :root {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI",
+    "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
   --bg: #f3f6fb;
   --bg-soft: #edf2f8;
   --panel: rgba(255, 255, 255, 0.92);
@@ -37,8 +39,9 @@ body {
     radial-gradient(circle at top right, rgba(61, 184, 255, 0.08), transparent 26%),
     linear-gradient(180deg, #f8fbff 0%, #eef3f8 100%);
   color: var(--text);
-  font-family:
-    "Segoe UI", "PingFang SC", "Noto Sans SC", "Helvetica Neue", sans-serif;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 body {
@@ -874,8 +877,8 @@ select {
 }
 
 .card-label {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--muted-strong);
+  font-size: 13px;
 }
 
 .card-badge {
@@ -912,8 +915,8 @@ select {
 .card-value {
   margin-top: 8px;
   font-size: clamp(22px, 2vw, 28px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .card-note {
@@ -1081,6 +1084,7 @@ body.summary-mode #range {
 .panel-title {
   margin: 0;
   font-size: 18px;
+  font-weight: 650;
 }
 
 .dashboard .panel-title {
@@ -1174,9 +1178,9 @@ body.summary-mode #range {
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 700;
+  font-size: 12px;
+  color: var(--muted-strong);
+  font-weight: 500;
 }
 
 details.runtime-summary { display: block; padding: 10px 18px; }
@@ -1188,14 +1192,14 @@ details.runtime-summary { display: block; padding: 10px 18px; }
 .route-direct { background: #087e73; }
 .route-proxy { background: #486ad0; }
 .route-other { background: #64748b; }
-.route-values { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; }
+.route-values { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; }
 .route-values span { display: inline-flex; gap: 4px; align-items: center; }
 .route-values i { width: 7px; height: 7px; border-radius: 2px; }
-.route-values b { font-variant-numeric: tabular-nums; }
+.route-values b { font-weight: 650; }
 
 .ranking-total {
   color: var(--text);
-  font-weight: 800;
+  font-weight: 700;
   flex: 0 0 auto;
   margin-left: auto;
   text-align: right;
@@ -1255,9 +1259,21 @@ th {
 }
 
 .mono {
-  font-family:
-    "SFMono-Regular", "Consolas", "Liberation Mono", monospace;
   white-space: nowrap;
+}
+
+.card-value,
+.ranking-total,
+.ranking-metrics,
+.route-values b,
+.secondary-chart-value,
+.secondary-chart-meta,
+.secondary-table td:nth-child(n + 3),
+.detail-card-total,
+.detail-card-meta,
+.trend-tooltip,
+.toolbar-field input[type="datetime-local"] {
+  font-variant-numeric: tabular-nums;
 }
 
 .truncate {
@@ -1390,8 +1406,8 @@ th {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .trend-axis span {
@@ -1413,7 +1429,11 @@ th {
 .compact-table th,
 .compact-table td {
   padding: 10px;
-  font-size: 12px;
+  font-size: 13px;
+}
+
+.secondary-table :is(th, td):nth-child(n + 3) {
+  text-align: right;
 }
 
 .detail-cards-shell {

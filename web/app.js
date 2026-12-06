@@ -1231,7 +1231,7 @@ function renderTrend(points) {
   }
 
   ctx.fillStyle = "#748399"
-  ctx.font = '12px "Segoe UI", sans-serif'
+  ctx.font = `12px ${getComputedStyle(canvas).fontFamily}`
   ctx.fillText(formatBytes(max), 8, top + 4)
   ctx.fillText("0 B", 18, bottom)
 
