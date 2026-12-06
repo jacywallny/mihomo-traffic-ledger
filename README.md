@@ -31,7 +31,7 @@ It runs quietly in the Windows system tray, reads the connections already handle
 Download the current Windows x64 installer from [GitHub Releases](https://github.com/jacywallny/mihomo-traffic-ledger/releases/latest):
 
 ```text
-Mihomo-Traffic-Ledger-Setup-v1.2.0.exe
+Mihomo-Traffic-Ledger-Setup-v1.3.0.exe
 ```
 
 The installer runs per-user and does not require administrator privileges. It can create desktop and Start menu shortcuts, optionally start the ledger at sign-in, and safely upgrade a running copy. Uninstalling the application keeps the historical database by default.
@@ -109,7 +109,7 @@ go test ./...
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 ```
 
-The installer is written to `dist\Mihomo-Traffic-Ledger-Setup-v1.2.0.exe`. You can select another version with `-Version`.
+The installer is written to `dist\Mihomo-Traffic-Ledger-Setup-v1.3.0.exe`. You can select another version with `-Version`.
 
 To build only the tray executable:
 

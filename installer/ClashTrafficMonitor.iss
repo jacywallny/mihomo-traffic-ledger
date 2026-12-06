@@ -1,6 +1,6 @@
 #define MyAppName "Clash 软件流量账本"
 #ifndef MyAppVersion
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #endif
 #define MyAppExeName "ClashTrafficMonitor.exe"
 

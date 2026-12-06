@@ -3397,7 +3397,7 @@ func TestEmbeddedIndexIncludesGithubAndLicenseFooter(t *testing.T) {
 		`class="panel card card-total"`,
 		`id="secondaryTitle"`,
 		`id="detailTitle"`,
-		`开源协议：MIT · 版本：v1.2.0`,
+		`开源协议：MIT · 版本：v1.3.0`,
 		`href="https://github.com/severin-ye/mihomo-traffic-ledger"`,
 		`>GitHub<`,
 		`href="/LICENSE"`,

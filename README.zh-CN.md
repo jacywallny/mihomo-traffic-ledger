@@ -31,7 +31,7 @@ Mihomo Traffic Ledger 回答普通流量图无法回答的问题：**哪个软�
 从 [GitHub Releases](https://github.com/jacywallny/mihomo-traffic-ledger/releases/latest) 下载当前 Windows x64 安装程序：
 
 ```text
-Mihomo-Traffic-Ledger-Setup-v1.2.0.exe
+Mihomo-Traffic-Ledger-Setup-v1.3.0.exe
 ```
 
 安装器按当前用户安装，无需管理员权限；可以创建桌面和开始菜单快捷方式、选择登录后自动启动，并能安全升级正在运行的版本。卸载应用时默认保留历史数据库。
@@ -109,7 +109,7 @@ go test ./...
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 ```
 
-安装器输出到 `dist\Mihomo-Traffic-Ledger-Setup-v1.2.0.exe`，也可以通过 `-Version` 指定其他版本。
+安装器输出到 `dist\Mihomo-Traffic-Ledger-Setup-v1.3.0.exe`，也可以通过 `-Version` 指定其他版本。
 
 只构建托盘应用：
 
