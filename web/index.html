@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
-  <body>
+  <body class="proxy-home">
     <div class="page app-shell">
       <section class="panel topbar" data-region="controls">
         <div class="topbar-row">
@@ -15,8 +15,9 @@
             <div class="brand-copy">
               <h1><img src="/favicon.svg" alt="" />流量账本</h1>
             </div>
-            <div class="dimension-tabs" role="tablist" aria-label="聚合维度">
-              <button class="dimension-tab active" type="button" data-dimension="process">软件</button>
+            <div class="dimension-tabs" role="group" aria-label="流量视图">
+              <button id="proxyHomeButton" class="dimension-tab active" type="button" aria-pressed="true">代理去向</button>
+              <button class="dimension-tab" type="button" data-dimension="process">软件</button>
               <button class="dimension-tab" type="button" data-dimension="sourceIP">来源设备</button>
               <button class="dimension-tab" type="button" data-dimension="host">访问目标</button>
               <button class="dimension-tab" type="button" data-dimension="outbound">出口节点</button>
@@ -38,7 +39,7 @@
               <input id="excludeDirect" type="checkbox" />
               <span>隐藏直连</span>
             </label>
-            <div class="toolbar-group">
+            <div class="toolbar-group analysis-controls">
               <div class="toolbar-field">
                 <label for="range">范围</label>
                 <select id="range">
@@ -69,6 +70,42 @@
       </section>
 
       <section id="statusBanner" class="panel status-banner hidden" role="status" aria-live="polite"></section>
+
+      <main id="proxyHome" class="proxy-home-panel" aria-labelledby="proxyHeading">
+        <div class="proxy-heading">
+          <div>
+            <h2 id="proxyHeading">代理去向</h2>
+            <p>软件 → 出口节点 → 目标域名</p>
+          </div>
+          <label class="proxy-range">时间范围
+            <select id="proxyRange">
+              <option value="today">今天</option>
+              <option value="hour">近 1 小时</option>
+              <option value="week">近 7 天</option>
+            </select>
+          </label>
+        </div>
+        <dl class="proxy-stats" aria-label="所选时间范围的代理用量">
+          <div><dt>代理总量</dt><dd id="proxyTotal">—</dd></div>
+          <div><dt>下载</dt><dd id="proxyDownload">—</dd></div>
+          <div><dt>上传</dt><dd id="proxyUpload">—</dd></div>
+        </dl>
+        <section class="proxy-table-panel" aria-labelledby="proxyListHeading">
+          <div class="proxy-list-heading">
+            <h3 id="proxyListHeading">流量排行</h3>
+            <label class="proxy-search">
+              <span>筛选</span>
+              <input id="proxySearch" type="search" placeholder="软件、节点或域名" />
+            </label>
+          </div>
+          <div class="proxy-columns" aria-hidden="true">
+            <span>软件</span><span>出口节点</span><span>目标域名 / IP</span><span>用量 · 占比</span>
+          </div>
+          <div id="proxyRows"></div>
+          <p id="proxyEmpty" role="status">正在读取代理流量…</p>
+          <div class="proxy-list-footer"><span id="proxyCount"></span><button id="proxyMore" type="button" hidden>加载更多</button></div>
+        </section>
+      </main>
 
       <details id="runtimeSummary" class="panel runtime-summary" data-region="status">
         <summary>运行信息</summary>
@@ -412,6 +449,7 @@
     </div>
 
     <div id="trendTooltip" class="trend-tooltip hidden" aria-hidden="true"></div>
+    <script src="/proxy-destinations.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

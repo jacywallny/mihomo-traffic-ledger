@@ -434,8 +434,14 @@ function setStatus(text, isError = false) {
 }
 
 function syncDimensionTabs() {
+  const isHome = document.body.classList.contains("proxy-home")
+  const homeButton = document.getElementById("proxyHomeButton")
+  homeButton.classList.toggle("active", isHome)
+  homeButton.setAttribute("aria-pressed", String(isHome))
   elements.dimensionTabs.forEach((button) => {
-    button.classList.toggle("active", button.dataset.dimension === elements.dimension.value)
+    const selected = !isHome && button.dataset.dimension === elements.dimension.value
+    button.classList.toggle("active", selected)
+    button.setAttribute("aria-pressed", String(selected))
   })
 }
 
@@ -861,13 +867,6 @@ async function saveSettings(event) {
     setStatus("设置已保存")
     await refreshAutoSwitchData()
     await loadData()
-	window.setInterval(() => {
-	  if (document.hidden || state.settingsOpen || state.autoSwitchOpen) return
-	  loadData().catch((error) => {
-	    console.error(error)
-	    setStatus(error.message || "实时刷新失败", true)
-	  })
-	}, 5000)
   } catch (error) {
     console.error(error)
     setStatus(error.message || "保存设置失败", true)
@@ -1400,7 +1399,7 @@ function resetDetailPanels() {
   updateViewHints()
 }
 
-async function loadData() {
+async function loadData({ silent = false } = {}) {
   if (!state.mihomoSettings.url) {
     state.settingsRequired = true
     state.settingsOpen = true
@@ -1409,19 +1408,25 @@ async function loadData() {
     return
   }
 
-  const { start, end } = getTimeRange()
+  const isHome = document.body.classList.contains("proxy-home")
+  const { start, end } = isHome ? proxyTimeRange() : getTimeRange()
   if (!Number.isFinite(start) || !Number.isFinite(end) || start <= 0 || end <= 0 || end < start) {
     setStatus("时间范围无效", true)
     return
   }
 
   const seq = ++state.loadSeq
-  setStatus("加载中...")
+  if (!silent) setStatus("加载中...")
   elements.refreshBtn.disabled = true
   const summary = state.mode === "summary" ? "1" : ""
   const excludeDirect = elements.excludeDirect.checked ? "1" : ""
 
   try {
+    if (isHome) {
+      await loadProxyDestinations(start, end, () => seq === state.loadSeq)
+      if (seq === state.loadSeq) setStatus("")
+      return
+    }
     resetDetailPanels()
 
     const [rows, trend] = await Promise.all([
@@ -1459,9 +1464,9 @@ async function loadData() {
     setStatus("")
   } catch (error) {
     console.error(error)
-    setStatus(error.message || "加载失败", true)
+    if (seq === state.loadSeq) setStatus(error.message || "加载失败", true)
   } finally {
-    elements.refreshBtn.disabled = false
+    if (seq === state.loadSeq) elements.refreshBtn.disabled = false
   }
 }
 
@@ -1500,10 +1505,21 @@ elements.end.addEventListener("change", () => {
   loadData()
 })
 
+document.getElementById("proxyHomeButton").addEventListener("click", () => {
+  if (document.body.classList.contains("proxy-home")) return
+  document.body.classList.add("proxy-home")
+  syncDimensionTabs()
+  loadData()
+})
+document.getElementById("proxyRange").addEventListener("change", loadData)
+
 elements.dimensionTabs.forEach((button) => {
   button.addEventListener("click", () => {
     const nextDimension = button.dataset.dimension
-    if (!nextDimension || nextDimension === elements.dimension.value) return
+    if (!nextDimension) return
+    const wasHome = document.body.classList.contains("proxy-home")
+    if (!wasHome && nextDimension === elements.dimension.value) return
+    document.body.classList.remove("proxy-home")
     elements.dimension.value = nextDimension
     persistSelectedDimension(nextDimension)
     updateViewHints()
@@ -1651,8 +1667,8 @@ async function initializeApp() {
       setStatus("请先填写 Mihomo URL 和 Secret")
       return
     }
-    await refreshAutoSwitchData()
     await loadData()
+    refreshAutoSwitchData().catch((error) => console.warn("Could not read auto-switch status", error))
   } catch (error) {
     console.error(error)
     state.settingsRequired = true
@@ -1663,3 +1679,10 @@ async function initializeApp() {
 }
 
 initializeApp()
+
+window.setInterval(() => {
+  if (!document.body.classList.contains("proxy-home") || document.hidden ||
+      state.settingsOpen || state.autoSwitchOpen || !state.mihomoSettings.url ||
+      elements.refreshBtn.disabled || document.getElementById("proxyRows").contains(document.activeElement)) return
+  loadData({ silent: true })
+}, 5000)

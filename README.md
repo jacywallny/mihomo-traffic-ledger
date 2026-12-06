@@ -1,5 +1,7 @@
 # Mihomo Traffic Ledger
 
+The default Proxy Destinations view ranks traffic by application, outbound node, and destination host. Filter by keyword or expand a row to inspect its matched rules, proxy chains, and upload/download totals.
+
 In the software detail view, each application row shows direct and proxy bytes side by side. The bar uses the selected time range and respects the “hide direct” filter. Other routes, including rejected traffic with recorded bytes, appear separately.
 
 <p align="center">

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "ui/traffic-by-app"
+      - "ui/proxy-destinations"
     tags:
       - "v*"
   workflow_dispatch:

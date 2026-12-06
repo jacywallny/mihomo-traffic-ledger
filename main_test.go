@@ -96,6 +96,49 @@ func TestHandleAggregateKeepsDirectByDefault(t *testing.T) {
 	}
 }
 
+func TestProxyDestinationsPreserveNodesRulesAndBufferedBytes(t *testing.T) {
+	svc := newTestService(t)
+	base := aggregatedEntry{BucketStart: 60_000, BucketEnd: 120_000, Process: "browser.exe",
+		Host: "video.example", DestinationIP: "192.0.2.1", Outbound: "Tokyo", RouteType: "PROXY",
+		Rule: "DomainSuffix", RulePayload: "example", Chains: `["Tokyo","Media"]`, Upload: 3, Download: 70, Count: 1}
+	direct := base
+	direct.RouteType, direct.Outbound, direct.Download = "DIRECT", "DIRECT", 900
+	reject := base
+	reject.RouteType, reject.Outbound, reject.Download = "REJECT", "REJECT", 800
+	otherNode := base
+	otherNode.Outbound, otherNode.Chains, otherNode.Download = "Seoul", `["Seoul","Media"]`, 20
+	ipOnly := base
+	ipOnly.Host, ipOnly.Chains, ipOnly.Download = "", `[]`, 10
+	earlier := base
+	earlier.BucketStart, earlier.BucketEnd, earlier.Download = 0, 60_000, 1000
+	insertTestAggregates(t, svc.db, []aggregatedEntry{base, direct, reject, otherNode, ipOnly, earlier})
+	sameRule := base
+	sameRule.Upload, sameRule.Download = 2, 27
+	otherRule := base
+	otherRule.Rule, otherRule.RulePayload, otherRule.Chains, otherRule.Download = "Match", "", `["Tokyo","Fallback"]`, 5
+	svc.aggregateBuffer["same"] = &sameRule
+	svc.aggregateBuffer["other"] = &otherRule
+
+	req := httptest.NewRequest(http.MethodGet, "/api/traffic/proxy-destinations?start=60000&end=120000", nil)
+	rec := httptest.NewRecorder()
+	svc.routes().ServeHTTP(rec, req)
+	var rows []proxyDestination
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &rows) != nil {
+		t.Fatalf("unexpected response: %d %s", rec.Code, rec.Body)
+	}
+	if len(rows) != 3 || rows[0].Target != base.Host || rows[0].Outbound != base.Outbound ||
+		rows[0].Upload != 8 || rows[0].Download != 102 || rows[1].Outbound != otherNode.Outbound ||
+		rows[2].Target != base.DestinationIP || len(rows[2].Details[0].Chains) != 0 {
+		t.Fatalf("incorrect routing totals or labels: %+v", rows)
+	}
+	details := rows[0].Details
+	if len(details) != 2 || details[0].Rule != base.Rule || details[0].Payload != base.RulePayload ||
+		strings.Join(details[0].Chains, "/") != "Tokyo/Media" || details[0].Upload != 5 || details[0].Download != 97 ||
+		details[1].Rule != otherRule.Rule || strings.Join(details[1].Chains, "/") != "Tokyo/Fallback" {
+		t.Fatalf("incorrect rule and chain breakdown: %+v", details)
+	}
+}
+
 func TestQueryAggregate(t *testing.T) {
 	svc := newTestService(t)
 
@@ -3724,8 +3767,8 @@ func insertTestAggregates(t *testing.T, db *sql.DB, entries []aggregatedEntry) {
 		}
 		_, err := db.Exec(
 			`INSERT INTO traffic_aggregated
-			 (bucket_start, bucket_end, source_ip, host, destination_ip, process, route_type, outbound, chains, upload, download, count)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			 (bucket_start, bucket_end, source_ip, host, destination_ip, process, route_type, outbound, chains, upload, download, count, rule, rule_payload)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			entry.BucketStart,
 			entry.BucketEnd,
 			entry.SourceIP,
@@ -3738,6 +3781,8 @@ func insertTestAggregates(t *testing.T, db *sql.DB, entries []aggregatedEntry) {
 			entry.Upload,
 			entry.Download,
 			entry.Count,
+			entry.Rule,
+			entry.RulePayload,
 		)
 		if err != nil {
 			t.Fatalf("insert aggregate: %v", err)

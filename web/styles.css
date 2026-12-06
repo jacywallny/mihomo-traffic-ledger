@@ -1861,3 +1861,112 @@ th {
     scroll-behavior: auto !important;
   }
 }
+
+#proxyHome,
+.proxy-home #dashboardShell > :is(#overviewSection, #drilldownSection),
+.proxy-home #runtimeSummary,
+.proxy-home .toolbar > :is(.mode-switch, .toolbar-filter, .analysis-controls) {
+  display: none;
+}
+
+.proxy-home #proxyHome {
+  display: grid;
+  gap: 20px;
+  color: #17263d;
+}
+
+.proxy-home .topbar {
+  background: #fff;
+  box-shadow: 0 1px 3px #17263d10;
+}
+
+.proxy-home .toolbar-action.primary { background: #2454ac; }
+.proxy-home .dimension-tab { min-width: 0; }
+.proxy-heading, .proxy-list-heading, .proxy-list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.proxy-heading { padding: 10px 4px 0; }
+.proxy-heading h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.25; margin: 0; }
+.proxy-heading p { color: #52647b; margin: 5px 0 0; }
+.proxy-range, .proxy-search { display: flex; align-items: center; gap: 8px; color: #52647b; }
+.proxy-range select, .proxy-search input, #proxyMore {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid #d8e2ee;
+  border-radius: 8px;
+  color: #17263d;
+  background: #fff;
+}
+.proxy-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #fff;
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+}
+.proxy-stats > div { min-width: 0; padding: 16px clamp(10px, 2vw, 24px); }
+.proxy-stats > div + div { border-left: 1px solid #e2e9f2; }
+.proxy-stats dt { color: #52647b; }
+.proxy-stats dd {
+  margin: 4px 0 0;
+  font-size: clamp(16px, 3vw, 30px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#proxyTotal { color: #2454ac; }
+.proxy-table-panel { background: #fff; border: 1px solid #dce4ee; border-radius: 14px; }
+.proxy-list-heading { padding: 16px 20px; }
+.proxy-list-heading h3 { font-size: 17px; margin: 0; }
+.proxy-columns, .proxy-row-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.35fr) minmax(120px, .7fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px 20px;
+}
+.proxy-columns { color: #52647b; background: #f3f6fa; font-size: 12px; }
+.proxy-columns > :last-child, .proxy-usage { text-align: right; }
+.proxy-row { border-bottom: 1px solid #e5ebf3; }
+.proxy-row-grid { list-style: none; cursor: pointer; overflow-wrap: anywhere; }
+.proxy-row-grid::-webkit-details-marker { display: none; }
+.proxy-row-grid:hover, .proxy-row[open] > summary { background: #f3f7ff; }
+.proxy-row-grid:focus-visible { outline: 2px solid #2454ac; outline-offset: -2px; }
+.proxy-app { font-weight: 650; }
+.proxy-node { color: #214e9a; }
+.proxy-target { color: #344a64; }
+.proxy-usage { font-variant-numeric: tabular-nums; }
+.proxy-usage small { color: #52647b; }
+.proxy-usage > span::after { content: " ›"; color: #52647b; }
+.proxy-row[open] .proxy-usage > span::after { content: " ⌄"; }
+.proxy-usage i { display: block; margin-top: 5px; height: 4px; background: #e6edf7; border-radius: 4px; }
+.proxy-usage i::before { content: ""; display: block; width: var(--share); height: 100%; background: #3b71ce; border-radius: inherit; }
+.proxy-row-detail { padding: 4px 20px 12px; background: #f3f7ff; }
+.proxy-rule { padding: 10px 0; border-top: 1px solid #dce6f4; overflow-wrap: anywhere; }
+.proxy-rule dl { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin: 0; }
+.proxy-rule :is(dt, .proxy-rule-bytes) { color: #52647b; font-size: 12px; }
+.proxy-rule dd { margin: 2px 0 0; }
+.proxy-rule-bytes { margin-top: 6px; font-variant-numeric: tabular-nums; }
+.proxy-list-footer, #proxyEmpty { padding: 12px 20px; color: #52647b; }
+.proxy-list-footer:has(#proxyCount:empty) { display: none; }
+
+@media (max-width: 760px) {
+  .proxy-home .brand .dimension-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .proxy-home .toolbar { gap: 6px; }
+  .proxy-columns { display: none; }
+  .proxy-row-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .75fr);
+    gap: 4px 12px;
+    padding: 12px 14px;
+  }
+  .proxy-target { grid-column: 1; grid-row: 2; }
+  .proxy-node { grid-column: 2; grid-row: 1; text-align: right; }
+  .proxy-rule dl { grid-template-columns: 1fr; }
+  .proxy-list-heading, .proxy-row-detail, .proxy-list-footer { padding-inline: 14px; }
+  .proxy-search input { width: min(180px, 52vw); }
+}

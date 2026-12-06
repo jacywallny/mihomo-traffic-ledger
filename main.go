@@ -224,6 +224,7 @@ type service struct {
 	db                      *sql.DB
 	client                  *http.Client
 	transportMu             sync.Mutex
+	aggregateFlushMu        sync.Mutex
 	mihomoTransportEndpoint string
 	mihomoTransportBase     string
 	mihomoTransportClient   *http.Client
@@ -2135,6 +2136,9 @@ func (s *service) flushAggregateBuffer() error {
 }
 
 func (s *service) flushAggregateEntries(shouldFlush func(*aggregatedEntry) bool) error {
+	s.aggregateFlushMu.Lock()
+	defer s.aggregateFlushMu.Unlock()
+
 	buffer := s.snapshotAggregateEntries(shouldFlush)
 	if len(buffer) == 0 {
 		return nil
@@ -2219,6 +2223,7 @@ func (s *service) routes() http.Handler {
 	mux.HandleFunc("/api/auto-switch/groups", s.handleAutoSwitchGroups)
 	mux.HandleFunc("/api/auto-switch/events", s.handleAutoSwitchEvents)
 	mux.HandleFunc("/api/traffic/aggregate", s.handleAggregate)
+	mux.HandleFunc("/api/traffic/proxy-destinations", s.handleProxyDestinations)
 	mux.HandleFunc("/api/traffic/substats", s.handleSubstats)
 	mux.HandleFunc("/api/traffic/proxy-stats", s.handleProxyStats)
 	mux.HandleFunc("/api/traffic/devices-by-host", s.handleDevicesByHost)
