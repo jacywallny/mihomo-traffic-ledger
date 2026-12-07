@@ -7,6 +7,16 @@ const usageSubmit = document.getElementById("windowsUsageSubmit")
 const usageStatus = document.getElementById("windowsUsageStatus")
 const usagePeriod = document.getElementById("windowsUsagePeriod")
 const usageTotals = ["Total", "Download", "Upload"].map((label) => document.getElementById(`windowsUsage${label}`))
+const usageAppSource = document.getElementById("windowsUsageAppSource")
+const usageAppSearch = document.getElementById("windowsUsageAppSearch")
+const usageAppSourceNote = document.getElementById("windowsUsageAppSourceNote")
+const usageAppStatus = document.getElementById("windowsUsageAppStatus")
+const usageAppTable = document.getElementById("windowsUsageAppTable")
+const usageAppRows = document.getElementById("windowsUsageAppRows")
+const usageEstimates = document.getElementById("windowsUsageEstimates")
+const usageEstimateRows = document.getElementById("windowsUsageEstimateRows")
+const usageEstimateError = document.getElementById("windowsUsageEstimateError")
+const usageAppData = { windows: null, ledger: null }
 
 const localMinute = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const localTimeLabel = (timestamp) => localMinute(new Date(timestamp)).replace("T", " ")
@@ -31,20 +41,46 @@ function windowsUsageBytes(bytes) {
   return `${bytes.toLocaleString("zh-CN", { maximumFractionDigits: 2, minimumFractionDigits: unit ? 2 : 0 })} ${units[unit]}`
 }
 
-async function loadWindowsUsage() {
-  const [start, end] = selectedWindowsRange()
-  usagePeriod.hidden = true
-  usageTotals.forEach((element) => { element.textContent = "—" })
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end || start >= Date.now() || end - start > 31 * 86400000) {
-    usageStatus.textContent = "请选择有效的时间范围，最长 31 天。"
-    return
-  }
-  usageSubmit.disabled = true
-  usageStatus.textContent = "正在读取 Windows 用量记录…"
+function renderUsageApps() {
+  const windows = usageAppSource.value === "windows"
+  usageAppSourceNote.textContent = windows
+    ? "按 Windows 归属统计。经 Clash 中转的流量通常记在 Clash 内核名下。"
+    : "按 Clash 连接的原始软件统计，包含代理和直连，从账本开始采集时算起。"
+  const result = usageAppData[usageAppSource.value]
+  const search = usageAppSearch.value.trim().toLowerCase()
+  const rows = (result?.apps || []).filter((app) => app.name.toLowerCase().includes(search))
+  usageAppRows.replaceChildren(...rows.map((app) => {
+    const row = document.createElement("tr")
+    const label = document.createElement("th")
+    label.scope = "row"
+    label.textContent = app.name
+    row.append(label)
+    for (const bytes of [app.download, app.upload]) {
+      const cell = row.insertCell()
+      cell.textContent = windowsUsageBytes(bytes)
+    }
+    return row
+  }))
+  usageAppTable.hidden = !rows.length
+  usageAppStatus.textContent = result?.error || (result?.apps.length && !rows.length ? "没有匹配的软件。" : result?.message || "")
+  usageAppStatus.hidden = !usageAppStatus.textContent
+}
+
+async function usageJSON(path, query) {
+  const response = await fetch(`${path}?${new URLSearchParams(query)}`, { signal: AbortSignal.timeout(23000) })
+  if (!response.ok) throw new Error("usage query failed")
+  return response.json()
+}
+
+async function readUsageWindows(start, end) {
   try {
-    const response = await fetch(`/api/windows/usage?${new URLSearchParams({ start, end })}`)
-    if (!response.ok) throw new Error("Windows usage query failed")
-    const usage = await response.json()
+    const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+    const usage = await usageJSON("/api/windows/usage", localHost ? { start, end, apps: 1 } : { start, end })
+    const apps = (usage.apps || []).map((app) => ({ ...app, name: app.name || "未归属的软件或系统流量" }))
+    usageAppData.windows = {
+      apps,
+      message: localHost ? (apps.length ? "" : "该时段没有查到 Windows 软件用量。") : "请在账本所在的电脑上打开此页面，查看 Windows 软件用量。",
+    }
     usagePeriod.textContent = `${localTimeLabel(usage.start)} 至 ${localTimeLabel(usage.end)}（本机时间）`
     usagePeriod.hidden = false
     if (usage.matchedProfiles) {
@@ -56,10 +92,67 @@ async function loadWindowsUsage() {
       ? `${missing}有 ${usage.failedProfiles} 个网络配置查询失败，数据可能不完整。`
       : missing
   } catch {
+    usageAppData.windows = { apps: [], error: "暂时无法读取 Windows 软件用量。" }
     usageStatus.textContent = "暂时无法读取 Windows 历史用量。"
-  } finally {
-    usageSubmit.disabled = false
   }
+  renderUsageApps()
+}
+
+async function readUsageLedger(start, end) {
+  try {
+    // The aggregate API accepts an inclusive end. The form uses an exclusive end.
+    const rows = await usageJSON("/api/traffic/aggregate", { start, end: end - 1, dimension: "process" })
+    const apps = (rows || []).map((row) => ({ name: row.label, upload: row.upload, download: row.download }))
+    apps.sort((left, right) => right.download - left.download || left.name.localeCompare(right.name))
+    usageAppData.ledger = { apps, message: apps.length ? "" : "该时段没有已采集的软件连接用量。" }
+  } catch {
+    usageAppData.ledger = { apps: [], error: "暂时无法读取 Clash 连接账本。" }
+  }
+  renderUsageApps()
+}
+
+async function readUsageEstimates(start, end) {
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return
+  try {
+    const estimates = await usageJSON("/api/windows/usage-estimates", { start, end })
+    usageEstimateRows.replaceChildren(...estimates.map((estimate) => {
+      const item = document.createElement("li")
+      const title = document.createElement("strong")
+      title.textContent = `${estimate.label} · 下载 ${windowsUsageBytes(estimate.download)}`
+      const period = document.createElement("p")
+      period.textContent = `${localTimeLabel(estimate.start)} 至 ${localTimeLabel(estimate.end)}（本机时间）`
+      item.append(title, period)
+      if (estimate.note) {
+        const note = document.createElement("p")
+        note.textContent = estimate.note
+        item.append(note)
+      }
+      return item
+    }))
+    usageEstimates.hidden = !estimates.length
+  } catch {
+    usageEstimateError.hidden = false
+  }
+}
+
+async function loadWindowsUsage() {
+  const [start, requestedEnd] = selectedWindowsRange()
+  const now = Date.now()
+  const end = Math.min(requestedEnd, now)
+  usagePeriod.hidden = true
+  usageEstimates.hidden = true
+  usageEstimateError.hidden = true
+  usageTotals.forEach((element) => { element.textContent = "—" })
+  usageAppData.windows = usageAppData.ledger = null
+  renderUsageApps()
+  if (!Number.isFinite(start) || !Number.isFinite(requestedEnd) || start >= end || requestedEnd - start > 31 * 86400000) {
+    usageStatus.textContent = "请选择有效的时间范围，最长 31 天。"
+    return
+  }
+  usageSubmit.disabled = true
+  usageStatus.textContent = "正在读取 Windows 用量记录…"
+  await Promise.all([readUsageWindows(start, end), readUsageLedger(start, end), readUsageEstimates(start, end)])
+  usageSubmit.disabled = false
 }
 
 const usageNow = new Date()
@@ -81,4 +174,6 @@ usageForm.addEventListener("submit", (event) => {
   event.preventDefault()
   if (!usageSubmit.disabled) loadWindowsUsage()
 })
+usageAppSource.addEventListener("change", renderUsageApps)
+usageAppSearch.addEventListener("input", renderUsageApps)
 loadWindowsUsage()

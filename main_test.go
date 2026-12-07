@@ -21,12 +21,16 @@ func TestWindowsUsageHandler(t *testing.T) {
 	const start, end = int64(1796486400000), int64(1796572800000)
 	rangeQuery := fmt.Sprintf("/api/windows/usage?start=%d&end=%d", start, end)
 	calls := 0
-	handler := windowsUsageHandler(func(_ context.Context, gotStart, gotEnd int64) (windowsClashUsage, error) {
+	handler := windowsUsageHandler(func(_ context.Context, gotStart, gotEnd int64, includeApps bool) (windowsClashUsage, error) {
 		calls++
 		if gotStart != start || gotEnd != end {
 			t.Fatalf("reader got %d–%d, want %d–%d", gotStart, gotEnd, start, end)
 		}
-		return windowsClashUsage{Upload: 6003610823, Download: 75939211969, MatchedProfiles: 1, FailedProfiles: 2}, nil
+		result := windowsClashUsage{Upload: 6003610823, Download: 75939211969, MatchedProfiles: 1, FailedProfiles: 2}
+		if includeApps {
+			result.Apps = []windowsAppUsage{{Name: "verge-mihomo.exe", Upload: 6003610823, Download: 75939211969}}
+		}
+		return result, nil
 	})
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, rangeQuery, nil))
@@ -36,7 +40,7 @@ func TestWindowsUsageHandler(t *testing.T) {
 	}
 	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" ||
 		result.Start != start || result.End != end || result.Upload != 6003610823 ||
-		result.Download != 75939211969 || result.MatchedProfiles != 1 || result.FailedProfiles != 2 {
+		result.Download != 75939211969 || result.MatchedProfiles != 1 || result.FailedProfiles != 2 || len(result.Apps) != 0 {
 		t.Fatalf("incorrect Windows usage response: status %d, result %+v", rec.Code, result)
 	}
 	for _, request := range []struct {
@@ -58,13 +62,67 @@ func TestWindowsUsageHandler(t *testing.T) {
 	if calls != 1 {
 		t.Fatalf("invalid requests called the reader, calls = %d", calls)
 	}
-	unavailable := windowsUsageHandler(func(context.Context, int64, int64) (windowsClashUsage, error) {
+	local := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:18080"+rangeQuery+"&apps=1", nil)
+	local.RemoteAddr = "127.0.0.1:9000"
+	rec = httptest.NewRecorder()
+	rec.Header().Set("Access-Control-Allow-Origin", "*")
+	handler.ServeHTTP(rec, local)
+	if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil || rec.Code != http.StatusOK ||
+		rec.Header().Get("Access-Control-Allow-Origin") != "" || len(result.Apps) != 1 || result.Apps[0].Download != 75939211969 {
+		t.Fatalf("incorrect local app history response: status %d, result %+v, err %v", rec.Code, result, err)
+	}
+	for _, request := range []struct{ host, remote, fetchSite string }{
+		{"http://127.0.0.1", "192.0.2.10:9000", ""},
+		{"http://public.example", "127.0.0.1:9000", ""},
+		{"http://127.0.0.1", "127.0.0.1:9000", "cross-site"},
+	} {
+		r := httptest.NewRequest(http.MethodGet, request.host+rangeQuery+"&apps=1", nil)
+		r.RemoteAddr = request.remote
+		r.Header.Set("Sec-Fetch-Site", request.fetchSite)
+		rec = httptest.NewRecorder()
+		handler.ServeHTTP(rec, r)
+		if rec.Code != http.StatusForbidden || calls != 2 {
+			t.Fatalf("nonlocal app history request reached the reader: status %d, calls %d", rec.Code, calls)
+		}
+	}
+	unavailable := windowsUsageHandler(func(context.Context, int64, int64, bool) (windowsClashUsage, error) {
 		return windowsClashUsage{}, fmt.Errorf("private error")
 	})
 	rec = httptest.NewRecorder()
 	unavailable.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, rangeQuery, nil))
 	if rec.Code != http.StatusServiceUnavailable || strings.Contains(rec.Body.String(), "private error") {
 		t.Fatalf("incorrect unavailable response: status %d, body %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestWindowsUsageEstimatesHandler(t *testing.T) {
+	const start, end = int64(1733443200000), int64(1733529600000)
+	path := filepath.Join(t.TempDir(), "estimates.json")
+	handler := windowsUsageEstimatesHandler(path)
+	request := func(start, end int64) (int, []windowsUsageEstimate) {
+		r := httptest.NewRequest(http.MethodGet, fmt.Sprintf("http://localhost/api/windows/usage-estimates?start=%d&end=%d", start, end), nil)
+		r.RemoteAddr = "[::1]:8000"
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, r)
+		var rows []windowsUsageEstimate
+		if rec.Code == http.StatusOK {
+			if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil || rows == nil {
+				t.Fatalf("expected a JSON array, body %s, err %v", rec.Body.String(), err)
+			}
+		}
+		return rec.Code, rows
+	}
+	if status, rows := request(start, end); status != http.StatusOK || len(rows) != 0 {
+		t.Fatalf("expected no estimates for an absent local file, got %d and %+v", status, rows)
+	}
+	if err := os.WriteFile(path, []byte(`[{"label":"Runtime","start":1733443200000,"end":1733529600000,"download":61517278412}]`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if status, rows := request(start, end); status != http.StatusOK || len(rows) != 1 || rows[0].Download != 61517278412 {
+		t.Fatalf("expected full-day estimate, got %d and %+v", status, rows)
+	}
+	if status, rows := request(start+1, end); status != http.StatusOK || len(rows) != 0 {
+		t.Fatalf("partial range must not get the full-day estimate, got %d and %+v", status, rows)
 	}
 }
 

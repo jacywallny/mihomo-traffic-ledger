@@ -12,7 +12,7 @@
       <header class="proxy-heading">
         <div>
           <h1>Windows 历史用量</h1>
-          <p>Windows 归到 Clash / Mihomo 内核的网络用量，包含直连与代理。</p>
+          <p>按时段查看 Clash 内核总量和各软件的上传、下载。</p>
         </div>
         <a class="dimension-tab windows-usage-link" href="/">返回流量账本</a>
       </header>
@@ -33,12 +33,40 @@
       </form>
 
       <dl class="proxy-stats" aria-label="Clash 内核用量">
-        <div><dt>总用量</dt><dd id="windowsUsageTotal">—</dd></div>
+        <div><dt>Clash 内核总用量</dt><dd id="windowsUsageTotal">—</dd></div>
         <div><dt>下载</dt><dd id="windowsUsageDownload">—</dd></div>
         <div><dt>上传</dt><dd id="windowsUsageUpload">—</dd></div>
       </dl>
       <p id="windowsUsagePeriod" class="windows-usage-note" hidden></p>
       <p id="windowsUsageStatus" class="windows-usage-note" role="status" aria-live="polite"></p>
+
+      <section id="windowsUsageEstimates" class="windows-usage-estimates" aria-labelledby="windowsUsageEstimatesTitle" hidden>
+        <h2 id="windowsUsageEstimatesTitle">日志估算</h2>
+        <p>以下用量仅作参考，单独显示，避免和实测流量重复计入。</p>
+        <ul id="windowsUsageEstimateRows"></ul>
+      </section>
+      <p id="windowsUsageEstimateError" class="windows-usage-note" role="status" hidden>暂时无法读取本机日志估算。</p>
+
+      <section class="windows-usage-apps" aria-labelledby="windowsUsageAppsTitle">
+        <div class="windows-usage-table-heading">
+          <h2 id="windowsUsageAppsTitle">按软件</h2>
+          <div class="proxy-custom-range">
+            <label>数据来源
+              <select id="windowsUsageAppSource">
+                <option value="windows">Windows 系统记录</option>
+                <option value="ledger">Clash 连接账本</option>
+              </select>
+            </label>
+            <label>搜索软件 <input id="windowsUsageAppSearch" type="search" /></label>
+          </div>
+        </div>
+        <p id="windowsUsageAppSourceNote" class="windows-usage-note"></p>
+        <p id="windowsUsageAppStatus" class="windows-usage-note" role="status"></p>
+        <table id="windowsUsageAppTable" class="windows-usage-table" aria-labelledby="windowsUsageAppsTitle" hidden>
+          <thead><tr><th scope="col">软件</th><th scope="col">下载</th><th scope="col">上传</th></tr></thead>
+          <tbody id="windowsUsageAppRows"></tbody>
+        </table>
+      </section>
     </main>
     <script src="/windows-usage.js"></script>
   </body>

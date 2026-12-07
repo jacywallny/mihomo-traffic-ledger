@@ -4,6 +4,8 @@ Proxy Destinations opens with today's proxy usage and supports the last 24 hours
 
 Windows Usage History displays the upload and download bytes attributed to the Clash / Mihomo core by Windows, by local calendar date or a custom range of up to 31 days. On Windows x64 / ARM64 it can show data retained before Ledger started. These figures include direct traffic handled by the core and are separate from the proxy ledger.
 
+The app table can switch between Windows attribution and collected Clash connections. Windows can attribute forwarded traffic to the Clash core. The connection ledger identifies the original app for traffic it has collected. To show local log estimates separately, add a `windows-usage-estimates.json` array to the local data directory. Each entry takes `label`, `start` and `end` (Unix milliseconds), `download` (bytes), and an optional `note`. An estimate appears when the selected range covers its full interval.
+
 In the software detail view, each application row shows direct and proxy bytes side by side. The bar uses the selected time range and respects the “hide direct” filter. Other routes, including rejected traffic with recorded bytes, appear separately.
 
 <p align="center">

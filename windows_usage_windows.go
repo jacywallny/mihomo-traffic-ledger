@@ -7,6 +7,7 @@ import (
 	"errors"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"syscall"
 	"time"
@@ -90,7 +91,7 @@ func (object *usageInterface) query(id *windows.GUID) (*usageInterface, error) {
 	return result, usageHRESULT(status)
 }
 
-func readWindowsClashUsage(ctx context.Context, startMS, endMS int64) (windowsClashUsage, error) {
+func readWindowsClashUsage(ctx context.Context, startMS, endMS int64, includeApps bool) (windowsClashUsage, error) {
 	var result windowsClashUsage
 	select {
 	case windowsUsageSlot <- struct{}{}:
@@ -136,18 +137,32 @@ func readWindowsClashUsage(ctx context.Context, startMS, endMS int64) (windowsCl
 	if err := usageCall(profiles, usageVectorSizeSlot, &count); err != nil {
 		return result, err
 	}
+	apps := make(map[string]windowsAppUsage)
 	for index := uint32(0); index < count; index++ {
 		if ctx.Err() != nil {
 			result.FailedProfiles += int(count - index)
 			break
 		}
-		upload, download, matched, err := readWindowsProfileUsage(ctx, profiles, index, start, end)
+		entries, err := readWindowsProfileUsage(ctx, profiles, index, start, end, includeApps)
 		if err != nil {
 			result.FailedProfiles++
 			continue
 		}
-		result.Upload += upload
-		result.Download += download
+		var matched bool
+		for _, entry := range entries {
+			if isWindowsClashCore(entry.Name) {
+				result.Upload += entry.Upload
+				result.Download += entry.Download
+				matched = true
+			}
+			if includeApps && (entry.Upload > 0 || entry.Download > 0) {
+				total := apps[entry.Name]
+				total.Name = entry.Name
+				total.Upload += entry.Upload
+				total.Download += entry.Download
+				apps[entry.Name] = total
+			}
+		}
 		if matched {
 			result.MatchedProfiles++
 		}
@@ -155,50 +170,62 @@ func readWindowsClashUsage(ctx context.Context, startMS, endMS int64) (windowsCl
 	if count > 0 && result.FailedProfiles == int(count) {
 		return result, errWindowsUsageUnavailable
 	}
+	for _, app := range apps {
+		result.Apps = append(result.Apps, app)
+	}
+	sort.Slice(result.Apps, func(i, j int) bool {
+		left, right := result.Apps[i], result.Apps[j]
+		if left.Download == right.Download {
+			return left.Name < right.Name
+		}
+		return left.Download > right.Download
+	})
 	return result, nil
 }
 
-func readWindowsProfileUsage(ctx context.Context, profiles *usageInterface, index uint32, start, end uintptr) (uint64, uint64, bool, error) {
+func readWindowsProfileUsage(ctx context.Context, profiles *usageInterface, index uint32, start, end uintptr, includeApps bool) ([]windowsAppUsage, error) {
 	var profile *usageInterface
 	if err := usageCall(profiles, usageVectorGetAtSlot, &profile, uintptr(index)); err != nil {
-		return 0, 0, false, err
+		return nil, err
 	}
 	defer profile.release()
 	profile3, err := profile.query(&usageProfileIID)
 	if err != nil {
-		return 0, 0, false, err
+		return nil, err
 	}
 	defer profile3.release()
 	var operation *usageInterface
 	// Two zero TriStates fields mean DoNotCare for roaming and sharing.
 	if err := usageCall(profile3, usageGetAttributedUsageSlot, &operation, start, end, 0); err != nil {
-		return 0, 0, false, err
+		return nil, err
 	}
 	defer operation.release()
 	if err := waitForUsage(ctx, operation); err != nil {
-		return 0, 0, false, err
+		return nil, err
 	}
 	var entries *usageInterface
 	if err := usageCall(operation, usageAsyncResultsSlot, &entries); err != nil {
-		return 0, 0, false, err
+		return nil, err
 	}
 	defer entries.release()
 	var count uint32
 	if err := usageCall(entries, usageVectorSizeSlot, &count); err != nil {
-		return 0, 0, false, err
+		return nil, err
 	}
-	var upload, download uint64
-	var matched bool
+	var result []windowsAppUsage
 	for index := uint32(0); index < count; index++ {
-		up, down, found, err := readClashUsageEntry(entries, index)
-		if err != nil {
-			return 0, 0, false, err
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		upload += up
-		download += down
-		matched = matched || found
+		entry, found, err := readWindowsUsageEntry(entries, index, includeApps)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			result = append(result, entry)
+		}
 	}
-	return upload, download, matched, nil
+	return result, nil
 }
 
 func waitForUsage(parent context.Context, operation *usageInterface) error {
@@ -231,32 +258,39 @@ func waitForUsage(parent context.Context, operation *usageInterface) error {
 	}
 }
 
-func readClashUsageEntry(entries *usageInterface, index uint32) (uint64, uint64, bool, error) {
+func readWindowsUsageEntry(entries *usageInterface, index uint32, includeApps bool) (windowsAppUsage, bool, error) {
+	var result windowsAppUsage
 	var entry *usageInterface
 	if err := usageCall(entries, usageVectorGetAtSlot, &entry, uintptr(index)); err != nil {
-		return 0, 0, false, err
+		return result, false, err
 	}
 	defer entry.release()
 	var id uintptr
 	if err := usageCall(entry, usageAttributionIDSlot, &id); err != nil {
-		return 0, 0, false, err
+		return result, false, err
 	}
 	defer usageDeleteString.Call(id)
 	var length uint32
 	address, _, _ := usageGetStringBuffer.Call(id, uintptr(unsafe.Pointer(&length)))
-	if address == 0 || length == 0 {
-		return 0, 0, false, nil
+	if address != 0 && length != 0 {
+		name := windows.UTF16ToString(unsafe.Slice((*uint16)(unsafe.Pointer(address)), length))
+		result.Name = strings.ToLower(filepath.Base(strings.TrimSpace(name)))
 	}
-	name := filepath.Base(windows.UTF16ToString(unsafe.Slice((*uint16)(unsafe.Pointer(address)), length)))
-	switch strings.ToLower(name) {
+	if !includeApps && !isWindowsClashCore(result.Name) {
+		return result, false, nil
+	}
+	if err := usageCall(entry, usageBytesSentSlot, &result.Upload); err != nil {
+		return result, false, err
+	}
+	err := usageCall(entry, usageBytesReceivedSlot, &result.Download)
+	return result, err == nil, err
+}
+
+func isWindowsClashCore(name string) bool {
+	switch name {
 	case "clash.exe", "clash-meta.exe", "clash-win64.exe", "mihomo.exe", "mihomo-alpha.exe", "verge-mihomo.exe", "verge-mihomo-alpha.exe":
-		var upload, download uint64
-		if err := usageCall(entry, usageBytesSentSlot, &upload); err != nil {
-			return 0, 0, false, err
-		}
-		err := usageCall(entry, usageBytesReceivedSlot, &download)
-		return upload, download, err == nil, err
+		return true
 	default:
-		return 0, 0, false, nil
+		return false
 	}
 }

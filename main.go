@@ -2233,6 +2233,7 @@ func (s *service) routes() http.Handler {
 	mux.HandleFunc("/api/traffic/logs", s.handleLogs)
 	mux.HandleFunc("/api/ledger/rollups", s.handleTrafficRollups)
 	mux.HandleFunc("/api/windows/usage", windowsUsageHandler(readWindowsClashUsage))
+	mux.HandleFunc("/api/windows/usage-estimates", windowsUsageEstimatesHandler(filepath.Join(userDataRoot(), "data", "windows-usage-estimates.json")))
 	return s.withCORS(mux)
 }
 
