@@ -2215,6 +2215,7 @@ func (s *service) routes() http.Handler {
 	mux.HandleFunc("/LICENSE", s.handleLicense)
 	mux.Handle("/", fileServer)
 	mux.HandleFunc("/health", s.handleHealth)
+	mux.HandleFunc("/api/updates", handleAppUpdates)
 	mux.HandleFunc("/api/settings/mihomo", s.handleMihomoSettings)
 	mux.HandleFunc("/api/settings/domain-grouping", s.handleDomainGroupingSettings)
 	mux.HandleFunc("/api/settings/retention", s.handleRetentionSettings)

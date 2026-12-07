@@ -569,6 +569,13 @@ select {
   flex-wrap: wrap;
 }
 
+.settings-update { margin-top: 18px; padding-top: 14px; border-top: 1px solid #dce4ee; }
+.settings-update h3 { margin: 0; font-size: 16px; }
+.settings-update .settings-tip { margin: 6px 0; }
+.settings-update .settings-tip:empty { display: none; }
+.settings-update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.settings-update-actions a { text-decoration: none; }
+
 .settings-tip {
   color: var(--muted);
   font-size: 12px;

@@ -60,6 +60,8 @@ Use the persistent **Hide direct traffic** (`隐藏直连`) switch to remove `DI
 
 The **Start with Windows** (`开机自动启动`) switch in Settings reads and updates the current user's real Windows startup entry. You can change it at any time without reinstalling the application.
 
+Use **Settings → Check for updates** (`设置 → 检查更新`) to compare the installed version with this fork's GitHub Releases. When a newer stable Windows installer is available, the app shows its download link, release notes and SHA-256 file. GitHub Actions previews are marked separately and updates are installed manually.
+
 ## Screenshot
 
 ![Mihomo Traffic Ledger dashboard](readmeImg/image.png)

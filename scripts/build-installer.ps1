@@ -1,5 +1,8 @@
 param(
-    [string]$Version = "1.3.0"
+    [ValidatePattern('^\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$')]
+    [string]$Version = "1.3.0",
+    [ValidateSet('stable','preview')]
+    [string]$Channel = "preview"
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,7 +36,7 @@ try {
     $quotedGo=$goExe.Replace("'","''")
     Invoke-GstackCheck -Label 'mihomo-go-tests' -Command "& '$quotedGo' test ./... -count=1"
 
-    & $goExe build -trimpath -ldflags "-s -w -H=windowsgui" -o "dist\ClashTrafficMonitor.exe" .
+    & $goExe build -trimpath -ldflags "-s -w -H=windowsgui -X main.buildVersion=$Version -X main.buildChannel=$Channel" -o "dist\ClashTrafficMonitor.exe" .
     if ($LASTEXITCODE -ne 0) { throw "Windows 应用构建失败。" }
 
     & $iscc "/DMyAppVersion=$Version" "installer\ClashTrafficMonitor.iss"

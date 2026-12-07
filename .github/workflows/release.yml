@@ -68,7 +68,7 @@ jobs:
 
       - name: Test and build installer
         shell: pwsh
-        run: .\scripts\build-installer.ps1 -Version "${{ steps.version.outputs.version }}"
+        run: .\scripts\build-installer.ps1 -Version "${{ steps.version.outputs.version }}" -Channel "${{ github.ref_type == 'tag' && 'stable' || 'preview' }}"
 
       - name: Create SHA-256 file
         shell: pwsh

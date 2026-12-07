@@ -77,6 +77,13 @@ const elements = {
   retentionDays: document.getElementById("retentionDays"),
   settingsCloseBtn: document.getElementById("settingsCloseBtn"),
   settingsBtn: document.getElementById("settingsBtn"),
+  checkUpdatesBtn: document.getElementById("checkUpdatesBtn"),
+  installedVersion: document.getElementById("installedVersion"),
+  ledgerVersion: document.getElementById("ledgerVersion"),
+  updateStatus: document.getElementById("updateStatus"),
+  updateRelease: document.getElementById("updateRelease"),
+  updateDownload: document.getElementById("updateDownload"),
+  updateChecksum: document.getElementById("updateChecksum"),
   autoSwitchBtn: document.getElementById("autoSwitchBtn"),
   autoSwitchModal: document.getElementById("autoSwitchModal"),
   autoSwitchPanel: document.getElementById("autoSwitchPanel"),
@@ -522,6 +529,43 @@ async function fetchJSON(path, params) {
     throw new Error(payload.error || `Request failed: ${response.status}`)
   }
   return response.json()
+}
+
+function renderInstalledVersion(data) {
+  const channel = { preview: "预览版", stable: "正式版", development: "开发版本" }[data.channel]
+  elements.installedVersion.textContent = `当前版本 ${data.currentVersion}${channel ? `（${channel}）` : ""}`
+  elements.ledgerVersion.textContent = data.currentVersion
+}
+
+async function checkForLedgerUpdate() {
+  const links = [elements.updateRelease, elements.updateDownload, elements.updateChecksum]
+  for (const link of links) {
+    link.classList.add("hidden")
+    link.removeAttribute("href")
+  }
+  elements.checkUpdatesBtn.disabled = true
+  elements.updateStatus.textContent = "正在检查 GitHub 正式版…"
+  try {
+    const result = await fetchJSON("/api/updates", { check: 1 })
+    renderInstalledVersion(result)
+    const urls = [result.releaseURL, result.downloadURL, result.checksumURL]
+    links.forEach((link, index) => {
+      if (!urls[index]) return
+      link.href = urls[index]
+      link.classList.remove("hidden")
+    })
+    if (result.updateAvailable) {
+      elements.updateStatus.textContent = result.downloadURL
+        ? `发现正式版 ${result.latestVersion}。`
+        : `发现正式版 ${result.latestVersion}，发布页暂未提供 Windows 安装包。`
+    } else {
+      elements.updateStatus.textContent = `当前版本无需更新。GitHub 正式版 ${result.latestVersion}。`
+    }
+  } catch {
+    elements.updateStatus.textContent = "暂时无法检查更新，请检查网络后重试。"
+  } finally {
+    elements.checkUpdatesBtn.disabled = false
+  }
 }
 
 async function sendJSON(path, method, payload) {
@@ -1528,6 +1572,7 @@ elements.dimensionTabs.forEach((button) => {
 })
 
 elements.settingsBtn.addEventListener("click", openSettingsPanel)
+elements.checkUpdatesBtn.addEventListener("click", checkForLedgerUpdate)
 elements.settingsForm.addEventListener("submit", saveSettings)
 elements.settingsCancelBtn.addEventListener("click", closeSettingsPanel)
 elements.settingsCloseBtn.addEventListener("click", closeSettingsPanel)
@@ -1679,6 +1724,7 @@ async function initializeApp() {
 }
 
 initializeApp()
+fetchJSON("/api/updates").then(renderInstalledVersion).catch(() => {})
 
 window.setInterval(() => {
   if (!document.body.classList.contains("proxy-home") || document.hidden ||

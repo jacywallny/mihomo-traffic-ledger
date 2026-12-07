@@ -241,6 +241,17 @@
                 软件、节点和小时/天/周/月账本永久保留；这里的天数只影响旧版临时缓存。
               </div>
             </form>
+            <section class="settings-update" aria-labelledby="updateHeading">
+              <h3 id="updateHeading">软件更新</h3>
+              <p id="installedVersion" class="settings-tip">当前版本 v1.3.0</p>
+              <div class="settings-update-actions">
+                <button id="checkUpdatesBtn" class="toolbar-action ghost" type="button">检查更新</button>
+                <a id="updateDownload" class="toolbar-action primary hidden" target="_blank" rel="noopener noreferrer">下载 Windows 安装包</a>
+                <a id="updateRelease" class="toolbar-action ghost hidden" target="_blank" rel="noopener noreferrer">查看发布页</a>
+                <a id="updateChecksum" class="toolbar-action ghost hidden" target="_blank" rel="noopener noreferrer">SHA-256</a>
+              </div>
+              <p id="updateStatus" class="settings-tip" role="status"></p>
+            </section>
           </div>
         </section>
       </div>
@@ -451,7 +462,7 @@
         </section>
 
         <footer class="panel site-footer">
-          <div class="footer-text">开源协议：MIT · 版本：v1.3.0</div>
+          <div class="footer-text">开源协议：MIT · 版本：<span id="ledgerVersion">v1.3.0</span></div>
           <div class="footer-links">
             <a
               class="footer-link"
