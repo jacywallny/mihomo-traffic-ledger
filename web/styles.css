@@ -1892,8 +1892,14 @@ th {
 .proxy-heading { padding: 10px 4px 0; }
 .proxy-heading h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.25; margin: 0; }
 .proxy-heading p { color: #52647b; margin: 5px 0 0; }
-.proxy-range, .proxy-search { display: flex; align-items: center; gap: 8px; color: #52647b; }
-.proxy-range select, .proxy-search input, #proxyMore {
+.proxy-range, .proxy-search, .proxy-custom-range label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #52647b;
+}
+.proxy-range select, .proxy-search input, .proxy-custom-range input, .proxy-custom-range select,
+.proxy-custom-range button, #proxyClearProcess, #proxyMore {
   min-width: 0;
   padding: 8px 12px;
   border: 1px solid #d8e2ee;
@@ -1901,6 +1907,27 @@ th {
   color: #17263d;
   background: #fff;
 }
+.proxy-custom-range, #proxyProcessFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.proxy-custom-range { padding-inline: 4px; }
+#proxyProcessFilter { padding: 0 20px 12px; overflow-wrap: anywhere; }
+#proxyRangeError { color: #a32828; }
+.proxy-custom-range[hidden], #proxyProcessFilter[hidden], .proxy-columns[hidden] { display: none; }
+.windows-usage-page { max-width: 820px; }
+.windows-usage-page h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); }
+.windows-usage-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  text-align: center;
+}
+.windows-usage-note { margin: 0; padding-inline: 4px; color: #52647b; }
+.windows-usage-page label[hidden], .windows-usage-note[hidden] { display: none; }
 .proxy-stats {
   margin: 0;
   display: grid;
@@ -1937,6 +1964,25 @@ th {
 .proxy-row-grid::-webkit-details-marker { display: none; }
 .proxy-row-grid:hover, .proxy-row[open] > summary { background: #f3f7ff; }
 .proxy-row-grid:focus-visible { outline: 2px solid #2454ac; outline-offset: -2px; }
+.proxy-software-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 26%);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-bottom: 1px solid #e5ebf3;
+  border-radius: 0;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.proxy-software-row:hover { background: #f3f7ff; }
+.proxy-software-row:focus-visible { outline: 2px solid #2454ac; outline-offset: -2px; }
+.proxy-software-row > span:first-child small { display: block; margin-top: 4px; color: #52647b; }
 .proxy-app { font-weight: 650; }
 .proxy-node { color: #214e9a; }
 .proxy-target { color: #344a64; }
@@ -1967,6 +2013,9 @@ th {
   .proxy-target { grid-column: 1; grid-row: 2; }
   .proxy-node { grid-column: 2; grid-row: 1; text-align: right; }
   .proxy-rule dl { grid-template-columns: 1fr; }
-  .proxy-list-heading, .proxy-row-detail, .proxy-list-footer { padding-inline: 14px; }
+  .proxy-list-heading, .proxy-row-detail, .proxy-list-footer, .proxy-software-row,
+  #proxyProcessFilter { padding-inline: 14px; }
+  .proxy-custom-range label { flex-wrap: wrap; }
+  .proxy-custom-range input { max-width: 100%; }
   .proxy-search input { width: min(180px, 52vw); }
 }

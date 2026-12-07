@@ -21,6 +21,7 @@
               <button class="dimension-tab" type="button" data-dimension="sourceIP">来源设备</button>
               <button class="dimension-tab" type="button" data-dimension="host">访问目标</button>
               <button class="dimension-tab" type="button" data-dimension="outbound">出口节点</button>
+              <a class="dimension-tab windows-usage-link" href="/windows-usage.html">Windows 历史用量</a>
             </div>
             <select id="dimension" class="hidden-select" aria-hidden="true" tabindex="-1">
               <option value="process" selected>软件</option>
@@ -81,10 +82,18 @@
             <select id="proxyRange">
               <option value="today">今天</option>
               <option value="hour">近 1 小时</option>
+              <option value="day">近 24 小时</option>
               <option value="week">近 7 天</option>
+              <option value="custom">自定义</option>
             </select>
           </div>
         </div>
+        <form id="proxyCustomRange" class="proxy-custom-range" hidden>
+          <label>开始 <input id="proxyStart" type="datetime-local" required /></label>
+          <label>结束 <input id="proxyEnd" type="datetime-local" required /></label>
+          <button type="submit">应用</button>
+          <span id="proxyRangeError" role="status"></span>
+        </form>
         <dl class="proxy-stats" aria-label="所选时间范围的代理用量">
           <div><dt>代理总量</dt><dd id="proxyTotal">—</dd></div>
           <div><dt>下载</dt><dd id="proxyDownload">—</dd></div>
@@ -93,12 +102,23 @@
         <section class="proxy-table-panel" aria-labelledby="proxyListHeading">
           <div class="proxy-list-heading">
             <h3 id="proxyListHeading">流量排行</h3>
+            <label class="proxy-range">
+              <span>分组</span>
+              <select id="proxyGrouping">
+                <option value="destination">按去向</option>
+                <option value="process">按软件</option>
+              </select>
+            </label>
             <label class="proxy-search">
               <span>筛选</span>
               <input id="proxySearch" type="search" placeholder="软件、节点或域名" />
             </label>
           </div>
-          <div class="proxy-columns" aria-hidden="true">
+          <div id="proxyProcessFilter" hidden>
+            <span id="proxySelectedProcess"></span>
+            <button id="proxyClearProcess" type="button">显示全部去向</button>
+          </div>
+          <div id="proxyColumns" class="proxy-columns" aria-hidden="true">
             <span>软件</span><span>出口节点</span><span>目标域名 / IP</span><span>用量 · 占比</span>
           </div>
           <div id="proxyRows"></div>

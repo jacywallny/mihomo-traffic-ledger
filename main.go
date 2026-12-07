@@ -2232,6 +2232,7 @@ func (s *service) routes() http.Handler {
 	mux.HandleFunc("/api/traffic/trend", s.handleTrend)
 	mux.HandleFunc("/api/traffic/logs", s.handleLogs)
 	mux.HandleFunc("/api/ledger/rollups", s.handleTrafficRollups)
+	mux.HandleFunc("/api/windows/usage", windowsUsageHandler(readWindowsClashUsage))
 	return s.withCORS(mux)
 }
 

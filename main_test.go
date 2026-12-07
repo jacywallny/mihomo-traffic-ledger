@@ -17,6 +17,57 @@ import (
 	"time"
 )
 
+func TestWindowsUsageHandler(t *testing.T) {
+	const start, end = int64(1796486400000), int64(1796572800000)
+	rangeQuery := fmt.Sprintf("/api/windows/usage?start=%d&end=%d", start, end)
+	calls := 0
+	handler := windowsUsageHandler(func(_ context.Context, gotStart, gotEnd int64) (windowsClashUsage, error) {
+		calls++
+		if gotStart != start || gotEnd != end {
+			t.Fatalf("reader got %d–%d, want %d–%d", gotStart, gotEnd, start, end)
+		}
+		return windowsClashUsage{Upload: 6003610823, Download: 75939211969, MatchedProfiles: 1, FailedProfiles: 2}, nil
+	})
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, rangeQuery, nil))
+	var result windowsClashUsage
+	if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" ||
+		result.Start != start || result.End != end || result.Upload != 6003610823 ||
+		result.Download != 75939211969 || result.MatchedProfiles != 1 || result.FailedProfiles != 2 {
+		t.Fatalf("incorrect Windows usage response: status %d, result %+v", rec.Code, result)
+	}
+	for _, request := range []struct {
+		method, url string
+		status      int
+	}{
+		{http.MethodPost, rangeQuery, http.StatusMethodNotAllowed},
+		{http.MethodGet, "/api/windows/usage", http.StatusBadRequest},
+		{http.MethodGet, "/api/windows/usage?start=120000&end=60000", http.StatusBadRequest},
+		{http.MethodGet, "/api/windows/usage?start=60000&end=60000", http.StatusBadRequest},
+		{http.MethodGet, "/api/windows/usage?start=60000&end=3000000000", http.StatusBadRequest},
+	} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(request.method, request.url, nil))
+		if rec.Code != request.status {
+			t.Errorf("%s %s got status %d, want %d", request.method, request.url, rec.Code, request.status)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("invalid requests called the reader, calls = %d", calls)
+	}
+	unavailable := windowsUsageHandler(func(context.Context, int64, int64) (windowsClashUsage, error) {
+		return windowsClashUsage{}, fmt.Errorf("private error")
+	})
+	rec = httptest.NewRecorder()
+	unavailable.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, rangeQuery, nil))
+	if rec.Code != http.StatusServiceUnavailable || strings.Contains(rec.Body.String(), "private error") {
+		t.Fatalf("incorrect unavailable response: status %d, body %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestHandleTrafficQueriesExcludeDirectFromPersistedAndBufferedRows(t *testing.T) {
 	svc := newTestService(t)
 	insertTestAggregates(t, svc.db, []aggregatedEntry{

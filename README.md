@@ -1,6 +1,8 @@
 # Mihomo Traffic Ledger
 
-The default Proxy Destinations view ranks traffic by application, outbound node, and destination host. Filter by keyword or expand a row to inspect its matched rules, proxy chains, and upload/download totals.
+Proxy Destinations opens with today's proxy usage and supports the last 24 hours, the last seven days, and custom dates. Group the ranking by application to see its total across destinations, then select an application to inspect its routes. Expand a route for matched rules, proxy chains, and upload/download totals.
+
+Windows Usage History displays the upload and download bytes attributed to the Clash / Mihomo core by Windows, by local calendar date or a custom range of up to 31 days. On Windows x64 / ARM64 it can show data retained before Ledger started. These figures include direct traffic handled by the core and are separate from the proxy ledger.
 
 In the software detail view, each application row shows direct and proxy bytes side by side. The bar uses the selected time range and respects the “hide direct” filter. Other routes, including rejected traffic with recorded bytes, appear separately.
 
