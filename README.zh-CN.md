@@ -8,6 +8,8 @@
 
 在「软件 → 流量明细」中，每一行并列显示该软件在所选时段内的直连和代理用量。色条表示两者占比，有其他出口流量时单列为「其他」。勾选「隐藏直连」后，数值与色条都按筛选结果更新。
 
+历史页「Codex Runtime 流量」按同一时段汇总 Clash 连接账本中的上传和下载。`ChatGPT.exe` 和 `codex.exe` 发往 `persistent.oaistatic.com` 的连接计入 Runtime 域名用量，其余连接单列。按分钟记录，包含代理和直连。域名匹配也会计入同一主机上的其他请求，历史日志估算单独显示。
+
 <p align="center">
   面向 Mihomo 与 Clash Verge Rev 的本地优先 Windows 软件流量账本。
 </p>

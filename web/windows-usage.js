@@ -16,6 +16,11 @@ const usageAppRows = document.getElementById("windowsUsageAppRows")
 const usageEstimates = document.getElementById("windowsUsageEstimates")
 const usageEstimateRows = document.getElementById("windowsUsageEstimateRows")
 const usageEstimateError = document.getElementById("windowsUsageEstimateError")
+const runtimeDownload = document.getElementById("codexRuntimeDownload")
+const runtimeUpload = document.getElementById("codexRuntimeUpload")
+const runtimeStatus = document.getElementById("codexRuntimeStatus")
+const runtimeTable = document.getElementById("codexRuntimeTable")
+const runtimeRows = document.getElementById("codexRuntimeRows")
 const usageAppData = { windows: null, ledger: null }
 
 const localMinute = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -135,6 +140,36 @@ async function readUsageEstimates(start, end) {
   }
 }
 
+async function readCodexRuntimeUsage(start, end) {
+  try {
+    const { runtime, apps } = await usageJSON("/api/traffic/codex-runtime", { start, end })
+    if (!apps.length) {
+      runtimeStatus.textContent = "该时段没有账本已采集的 Codex 连接用量。"
+      return
+    }
+    runtimeDownload.textContent = windowsUsageBytes(runtime.download)
+    runtimeUpload.textContent = windowsUsageBytes(runtime.upload)
+    runtimeRows.replaceChildren(...apps.flatMap((app) => [
+      ["Runtime 域名", app.runtime],
+      ["其他连接", app.other],
+    ].map(([category, bytes]) => {
+      const row = document.createElement("tr")
+      const label = document.createElement("th")
+      label.scope = "row"
+      label.textContent = app.process
+      row.append(label)
+      for (const value of [category, windowsUsageBytes(bytes.download), windowsUsageBytes(bytes.upload)]) {
+        row.insertCell().textContent = value
+      }
+      return row
+    })))
+    runtimeTable.hidden = false
+    runtimeStatus.textContent = runtime.download || runtime.upload ? "" : "该时段有 Codex 连接，未采集到 Runtime 域名用量。"
+  } catch {
+    runtimeStatus.textContent = "暂时无法读取 Codex Runtime 连接用量。"
+  }
+}
+
 async function loadWindowsUsage() {
   const [start, requestedEnd] = selectedWindowsRange()
   const now = Date.now()
@@ -142,6 +177,9 @@ async function loadWindowsUsage() {
   usagePeriod.hidden = true
   usageEstimates.hidden = true
   usageEstimateError.hidden = true
+  runtimeTable.hidden = true
+  runtimeDownload.textContent = runtimeUpload.textContent = "—"
+  runtimeStatus.textContent = ""
   usageTotals.forEach((element) => { element.textContent = "—" })
   usageAppData.windows = usageAppData.ledger = null
   renderUsageApps()
@@ -151,7 +189,10 @@ async function loadWindowsUsage() {
   }
   usageSubmit.disabled = true
   usageStatus.textContent = "正在读取 Windows 用量记录…"
-  await Promise.all([readUsageWindows(start, end), readUsageLedger(start, end), readUsageEstimates(start, end)])
+  runtimeStatus.textContent = "正在读取 Codex 连接用量…"
+  await Promise.all([
+    readUsageWindows(start, end), readUsageLedger(start, end), readUsageEstimates(start, end), readCodexRuntimeUsage(start, end),
+  ])
   usageSubmit.disabled = false
 }
 

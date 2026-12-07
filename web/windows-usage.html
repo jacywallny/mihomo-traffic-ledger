@@ -40,6 +40,20 @@
       <p id="windowsUsagePeriod" class="windows-usage-note" hidden></p>
       <p id="windowsUsageStatus" class="windows-usage-note" role="status" aria-live="polite"></p>
 
+      <section class="windows-usage-apps" aria-labelledby="codexRuntimeTitle">
+        <h2 id="codexRuntimeTitle">Codex Runtime 流量</h2>
+        <p class="windows-usage-note">来自 Clash 连接账本，含代理和直连。匹配 <code>ChatGPT.exe</code> 或 <code>codex.exe</code> 到 <code>persistent.oaistatic.com</code> 的连接。账本按域名归类，同域名的其他请求也会计入。</p>
+        <dl class="proxy-stats codex-runtime-stats" aria-label="Runtime 域名用量">
+          <div><dt>下载</dt><dd id="codexRuntimeDownload">—</dd></div>
+          <div><dt>上传</dt><dd id="codexRuntimeUpload">—</dd></div>
+        </dl>
+        <p id="codexRuntimeStatus" class="windows-usage-note" role="status"></p>
+        <table id="codexRuntimeTable" class="windows-usage-table codex-runtime-table" aria-label="Codex 软件及类别用量" hidden>
+          <thead><tr><th scope="col">软件</th><th scope="col">类别</th><th scope="col">下载</th><th scope="col">上传</th></tr></thead>
+          <tbody id="codexRuntimeRows"></tbody>
+        </table>
+      </section>
+
       <section id="windowsUsageEstimates" class="windows-usage-estimates" aria-labelledby="windowsUsageEstimatesTitle" hidden>
         <h2 id="windowsUsageEstimatesTitle">日志估算</h2>
         <p>以下用量仅作参考，单独显示，避免和实测流量重复计入。</p>

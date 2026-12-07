@@ -126,6 +126,71 @@ func TestWindowsUsageEstimatesHandler(t *testing.T) {
 	}
 }
 
+func TestCodexRuntimeUsageByProcessAndDomain(t *testing.T) {
+	const start, end = int64(120000), int64(240000)
+	svc := newTestService(t)
+	entry := func(minute int64, process, host, route string, upload, download int64) aggregatedEntry {
+		return aggregatedEntry{
+			BucketStart: minute, BucketEnd: minute + 60000, Process: process, Host: host,
+			RouteType: route, Chains: `[]`, Upload: upload, Download: download, Count: 1,
+		}
+	}
+	insertTestAggregates(t, svc.db, []aggregatedEntry{
+		entry(start, "ChatGPT.exe", "persistent.oaistatic.com", "PROXY", 10, 100),
+		entry(start, "codex.exe", "persistent.oaistatic.com", "DIRECT", 20, 200),
+		entry(start, "ChatGPT.exe", "chatgpt.com", "PROXY", 3, 9),
+		entry(start, "curl.exe", "persistent.oaistatic.com", "PROXY", 1000, 9000),
+		entry(start, "codex.exe", "persistent.oaistatic.com.example.org", "PROXY", 5, 15),
+		entry(start-60000, "ChatGPT.exe", "persistent.oaistatic.com", "PROXY", 101, 102),
+		entry(end, "ChatGPT.exe", "persistent.oaistatic.com", "PROXY", 103, 104),
+	})
+	buffered := entry(start+60000, "CHATGPT.EXE", "PERSISTENT.OAISTATIC.COM.:443", "PROXY", 7, 70)
+	svc.aggregateBuffer["runtime"] = &buffered
+	bufferedOther := entry(start+60000, "codex.exe", "api.openai.com", "PROXY", 6, 16)
+	svc.aggregateBuffer["other"] = &bufferedOther
+	boundary := entry(end, "codex.exe", "persistent.oaistatic.com", "PROXY", 105, 106)
+	svc.aggregateBuffer["outside"] = &boundary
+
+	url := fmt.Sprintf("/api/traffic/codex-runtime?start=%d&end=%d", start, end)
+	get := func(target string) codexRuntimeUsage {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		svc.routes().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+		if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("unexpected runtime response: %d %s", rec.Code, rec.Body.String())
+		}
+		var got codexRuntimeUsage
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	assertUsage := func(got codexRuntimeUsage) {
+		t.Helper()
+		if got.Host != "persistent.oaistatic.com" || got.Runtime != (codexTrafficBytes{Upload: 37, Download: 370}) ||
+			len(got.Apps) != 2 || got.Apps[0] != (codexAppUsage{
+				Process: "ChatGPT.exe", Runtime: codexTrafficBytes{Upload: 17, Download: 170}, Other: codexTrafficBytes{Upload: 3, Download: 9},
+			}) || got.Apps[1] != (codexAppUsage{
+				Process: "codex.exe", Runtime: codexTrafficBytes{Upload: 20, Download: 200}, Other: codexTrafficBytes{Upload: 11, Download: 31},
+			}) {
+			t.Fatalf("incorrect runtime breakdown: %+v", got)
+		}
+	}
+	assertUsage(get(url))
+	if err := svc.flushAggregateBuffer(); err != nil {
+		t.Fatal(err)
+	}
+	assertUsage(get(url))
+	if got := get("/api/traffic/codex-runtime?start=360000&end=420000"); got.Apps == nil || len(got.Apps) != 0 || got.Runtime != (codexTrafficBytes{}) {
+		t.Fatalf("incorrect empty result: %+v", got)
+	}
+	rec := httptest.NewRecorder()
+	svc.routes().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/traffic/codex-runtime?start=120000&end=120000", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid range got %d", rec.Code)
+	}
+}
+
 func TestHandleTrafficQueriesExcludeDirectFromPersistedAndBufferedRows(t *testing.T) {
 	svc := newTestService(t)
 	insertTestAggregates(t, svc.db, []aggregatedEntry{

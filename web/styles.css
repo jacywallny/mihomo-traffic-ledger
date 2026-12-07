@@ -1945,6 +1945,10 @@ th {
 .windows-usage-table th:first-child { width: 50%; text-align: left; }
 .windows-usage-table tr > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .windows-usage-table th[scope="row"] { font-weight: normal; }
+.proxy-stats.codex-runtime-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.codex-runtime-table th:first-child { width: 28%; }
+.codex-runtime-table tr > :nth-child(2) { text-align: left; }
+.windows-usage-apps code { overflow-wrap: anywhere; }
 .windows-usage-estimates { border-color: #e1cfaa; background: #fffbf2; }
 .windows-usage-estimates p { margin: 6px 0 0; color: #52647b; }
 .windows-usage-estimates ul { padding: 0; list-style: none; margin: 10px 0 0; }

@@ -8,6 +8,8 @@ The app table can switch between Windows attribution and collected Clash connect
 
 In the software detail view, each application row shows direct and proxy bytes side by side. The bar uses the selected time range and respects the “hide direct” filter. Other routes, including rejected traffic with recorded bytes, appear separately.
 
+The Codex Runtime section uses the selected history range to show captured uploads and downloads for `ChatGPT.exe` and `codex.exe`. Connections to `persistent.oaistatic.com` appear under the runtime domain and remaining connections appear separately. It includes proxied and direct connections based on minute buckets. Host matching also includes other requests to the same host. Local log estimates are shown separately.
+
 <p align="center">
   A local-first Windows traffic ledger for Mihomo and Clash Verge Rev.
 </p>

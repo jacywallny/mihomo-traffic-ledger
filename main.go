@@ -2224,6 +2224,7 @@ func (s *service) routes() http.Handler {
 	mux.HandleFunc("/api/auto-switch/events", s.handleAutoSwitchEvents)
 	mux.HandleFunc("/api/traffic/aggregate", s.handleAggregate)
 	mux.HandleFunc("/api/traffic/proxy-destinations", s.handleProxyDestinations)
+	mux.HandleFunc("/api/traffic/codex-runtime", s.handleCodexRuntimeUsage)
 	mux.HandleFunc("/api/traffic/substats", s.handleSubstats)
 	mux.HandleFunc("/api/traffic/proxy-stats", s.handleProxyStats)
 	mux.HandleFunc("/api/traffic/devices-by-host", s.handleDevicesByHost)
